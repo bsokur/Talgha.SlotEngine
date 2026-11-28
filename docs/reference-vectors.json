@@ -1,0 +1,52 @@
+{
+  "package": "samples/PaylineGame.json",
+  "schemaVersion": 1,
+  "profile": "slot-engine-v1",
+  "vectors": [
+    {
+      "stops": [
+        0,
+        0,
+        0
+      ],
+      "stakeUnits": 100,
+      "payoutUnits": 600
+    },
+    {
+      "stops": [
+        1,
+        1,
+        1
+      ],
+      "stakeUnits": 100,
+      "payoutUnits": 400
+    },
+    {
+      "stops": [
+        2,
+        2,
+        2
+      ],
+      "stakeUnits": 100,
+      "payoutUnits": 400
+    },
+    {
+      "stops": [
+        0,
+        1,
+        2
+      ],
+      "stakeUnits": 100,
+      "payoutUnits": 0
+    },
+    {
+      "stops": [
+        3,
+        3,
+        3
+      ],
+      "stakeUnits": 100,
+      "payoutUnits": 600
+    }
+  ]
+}

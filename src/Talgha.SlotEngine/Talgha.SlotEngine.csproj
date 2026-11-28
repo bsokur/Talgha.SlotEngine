@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>Talgha.SlotEngine</PackageId>
+    <Authors>Talgha Interactive</Authors>
+    <Description>Deterministic reel-strip payline engine with expanding wilds, independent scatters, and the five-reel Gin &amp; Sunrise game.</Description>
+    <IsPackable>true</IsPackable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+
+    <PackageTags>slots;slot-engine;simulation;game-development</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="/" Visible="false" />
+    <None Include="../../docs/**/*.md" Pack="true" PackagePath="docs/" Visible="false" />
+    <None Include="../../docs/reference-vectors.json" Pack="true" PackagePath="docs/" Visible="false" />
+    <None Include="../../docs/math/*.json" Pack="true" PackagePath="docs/math/" Visible="false" />
+    <None Include="../../scripts/analyze-gin-and-sunrise.py" Pack="true" PackagePath="scripts/" Visible="false" />
+    <None Include="../../samples/*.json" Pack="true" PackagePath="samples/" Visible="false" />
+    <None Include="../../samples/TutorialExample.cs" Pack="true" PackagePath="samples/" Visible="false" />
+    <None Include="../../global.json" Pack="true" PackagePath="/" Visible="false" />
+  </ItemGroup>
+</Project>

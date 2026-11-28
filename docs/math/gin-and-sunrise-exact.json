@@ -1,0 +1,208 @@
+{
+  "gameId": "gin-and-sunrise",
+  "mathVersion": "1.0.0",
+  "packageCanonicalSha256": "8ce115fe0836f7be9513ab293ef3f289297fb78a6cc96697d9a5a9b636a434d0",
+  "packageHashDefinition": "SHA-256 of sorted-key compact JSON encoded as UTF-8; distinct from the engine GameFingerprint",
+  "method": "independent transformed-symbol marginals and scatter-count convolution",
+  "assumptions": [
+    "uniform independent reel stops",
+    "highest qualifying left-to-right line award",
+    "visible wild expansion on eligible reels",
+    "independent scatter rules on original windows",
+    "equal fixed-line stakes",
+    "no payout cap"
+  ],
+  "excludes": [
+    "post-spin gamble outcomes",
+    "whole-spin hit frequency",
+    "whole-spin variance",
+    "maximum attainable payout"
+  ],
+  "stopCombinations": 254803968,
+  "rtpFraction": "2446133441/2548039680",
+  "lineRtpFraction": "2384283841/2548039680",
+  "scatterRtpFraction": "755/31104",
+  "rtpPercent": 96.00060235325692,
+  "lineRtpPercent": 93.57326181827749,
+  "scatterRtpPercent": 2.427340534979424,
+  "lineContributions": [
+    {
+      "id": 0,
+      "rtpPercent": 2.3330560927528414
+    },
+    {
+      "id": 1,
+      "rtpPercent": 2.371116096590772
+    },
+    {
+      "id": 2,
+      "rtpPercent": 2.3350684534865644
+    },
+    {
+      "id": 3,
+      "rtpPercent": 2.3345677254131303
+    },
+    {
+      "id": 4,
+      "rtpPercent": 2.3466268194065174
+    },
+    {
+      "id": 5,
+      "rtpPercent": 2.324381855780205
+    },
+    {
+      "id": 6,
+      "rtpPercent": 2.374651284865391
+    },
+    {
+      "id": 7,
+      "rtpPercent": 2.325220618228363
+    },
+    {
+      "id": 8,
+      "rtpPercent": 2.340900064005283
+    },
+    {
+      "id": 9,
+      "rtpPercent": 2.339644912829615
+    },
+    {
+      "id": 10,
+      "rtpPercent": 2.3262645187691895
+    },
+    {
+      "id": 11,
+      "rtpPercent": 2.3367592925397456
+    },
+    {
+      "id": 12,
+      "rtpPercent": 2.3350684534865644
+    },
+    {
+      "id": 13,
+      "rtpPercent": 2.3345677254131303
+    },
+    {
+      "id": 14,
+      "rtpPercent": 2.3345677254131303
+    },
+    {
+      "id": 15,
+      "rtpPercent": 2.3350684534865644
+    },
+    {
+      "id": 16,
+      "rtpPercent": 2.325220618228363
+    },
+    {
+      "id": 17,
+      "rtpPercent": 2.374651284865391
+    },
+    {
+      "id": 18,
+      "rtpPercent": 2.324381855780205
+    },
+    {
+      "id": 19,
+      "rtpPercent": 2.3466268194065174
+    },
+    {
+      "id": 20,
+      "rtpPercent": 2.3429039280110424
+    },
+    {
+      "id": 21,
+      "rtpPercent": 2.331032537138511
+    },
+    {
+      "id": 22,
+      "rtpPercent": 2.3466268194065174
+    },
+    {
+      "id": 23,
+      "rtpPercent": 2.324381855780205
+    },
+    {
+      "id": 24,
+      "rtpPercent": 2.3421561472700456
+    },
+    {
+      "id": 25,
+      "rtpPercent": 2.3274800316296487
+    },
+    {
+      "id": 26,
+      "rtpPercent": 2.319514859360432
+    },
+    {
+      "id": 27,
+      "rtpPercent": 2.373619903752833
+    },
+    {
+      "id": 28,
+      "rtpPercent": 2.3466268194065174
+    },
+    {
+      "id": 29,
+      "rtpPercent": 2.324381855780205
+    },
+    {
+      "id": 30,
+      "rtpPercent": 2.324381855780205
+    },
+    {
+      "id": 31,
+      "rtpPercent": 2.3466268194065174
+    },
+    {
+      "id": 32,
+      "rtpPercent": 2.331032537138511
+    },
+    {
+      "id": 33,
+      "rtpPercent": 2.3429039280110424
+    },
+    {
+      "id": 34,
+      "rtpPercent": 2.3345677254131303
+    },
+    {
+      "id": 35,
+      "rtpPercent": 2.3350684534865644
+    },
+    {
+      "id": 36,
+      "rtpPercent": 2.3513789432038985
+    },
+    {
+      "id": 37,
+      "rtpPercent": 2.322067370630586
+    },
+    {
+      "id": 38,
+      "rtpPercent": 2.386710378858778
+    },
+    {
+      "id": 39,
+      "rtpPercent": 2.321388378064819
+    }
+  ],
+  "scatterContributions": [
+    {
+      "symbol": 10,
+      "rtpPercent": 1.213670267489712
+    },
+    {
+      "symbol": 11,
+      "rtpPercent": 1.213670267489712
+    }
+  ],
+  "expansionProbabilityPerReel": [
+    0.0,
+    0.08333333333333333,
+    0.08333333333333333,
+    0.08333333333333333,
+    0.0
+  ],
+  "anyExpansionProbability": 0.22974537037037038
+}

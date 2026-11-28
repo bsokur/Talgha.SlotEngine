@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Talgha.SlotEngine/Talgha.SlotEngine.csproj" />
+    <Content Include="../../samples/GinAndSunriseGame.json" Link="GinAndSunriseGame.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

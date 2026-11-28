@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <ServerGarbageCollection>true</ServerGarbageCollection>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Talgha.SlotEngine/Talgha.SlotEngine.csproj" Condition="'$(EngineAssembly)' == ''" />
+    <InternalsVisibleTo Include="Talgha.SlotEngine.Tests" />
+    <Reference Include="Talgha.SlotEngine" Condition="'$(EngineAssembly)' != ''">
+      <HintPath>$(EngineAssembly)</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>

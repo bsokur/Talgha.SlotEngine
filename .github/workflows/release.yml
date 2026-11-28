@@ -1,0 +1,65 @@
+name: Verify engine release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: engine-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 180
+    steps:
+      - name: Check out exact source revision
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check version tag
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        run: |
+          [xml]$properties = Get-Content Directory.Build.props -Raw
+          $expected = 'v' + $properties.Project.PropertyGroup.Version
+          if ($env:GITHUB_REF_NAME -cne $expected) { throw "Release tag must be $expected." }
+
+      - name: Install .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Build and verify frozen release
+        run: python scripts/prepare-release.py --require-git --workers 4
+
+      - name: Retain verified bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: engine-release-${{ github.sha }}
+          path: |
+            artifacts/releases/*/manifest.json
+            artifacts/releases/*/*.nupkg
+            artifacts/releases/*/*.dll
+            artifacts/releases/*/*.json
+            artifacts/releases/*/*.log
+            artifacts/releases/*/source.zip
+            artifacts/releases/*/replay/
+            artifacts/releases/*/verifier/
+          if-no-files-found: error
+          retention-days: 90

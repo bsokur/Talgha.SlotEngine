@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsTestProject>true</IsTestProject>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" Version="3.2.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.0.1" />
+    <ProjectReference Include="../../src/Talgha.SlotEngine/Talgha.SlotEngine.csproj" />
+    <ProjectReference Include="../../tools/Talgha.SlotEngine.Simulator/Talgha.SlotEngine.Simulator.csproj" />
+    <ProjectReference Include="../../tools/Talgha.SlotEngine.ReleaseMath/Talgha.SlotEngine.ReleaseMath.csproj" />
+    <EmbeddedResource Include="../../samples/GinAndSunriseGame.json" LogicalName="GinAndSunriseGame.json" />
+    <EmbeddedResource Include="../../samples/PaylineGame.json" LogicalName="PaylineGame.json" />
+  </ItemGroup>
+</Project>
