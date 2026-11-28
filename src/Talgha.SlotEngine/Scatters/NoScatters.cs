@@ -5,12 +5,11 @@ using Talgha.SlotEngine.Grid;
 
 namespace Talgha.SlotEngine.Scatters;
 
-public sealed class NoScatters : IScatterEvaluator, IGameRulesValidator
+public sealed class NoScatters : IScatterEvaluator
 {
     public ImmutableHashSet<SymbolId> Symbols { get; } = [];
     public long MaximumAwardMultiplier => 0;
     public string ConfigurationKey => "no-scatters-v1";
-    public void Validate(GameDefinition game) => ValidateRules(game.ValidationContext);
     public void ValidateRules(GameValidationContext rules)
     {
     }

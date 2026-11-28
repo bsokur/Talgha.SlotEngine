@@ -25,10 +25,6 @@ internal static class GameDefinitionFingerprint
             var keys = game.Components.Select(component => IdentityText.Require(component.ConfigurationKey, nameof(component.ConfigurationKey)));
             WriteProperty(writer, "Components", keys);
             writer.WriteString("Rules", SlotEngine.RulesVersion);
-            if (game.GambleRules is { } gamble)
-            {
-                writer.WriteString("Gamble", gamble.ConfigurationKey);
-            }
             if (game.RoundRules is { } round)
             {
                 writer.WriteString("Round", round.ConfigurationKey);

@@ -1,6 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
 using Talgha.SlotEngine.Definitions;
-using Talgha.SlotEngine.Gambles;
 using Talgha.SlotEngine.Gambles.Configuration;
 using Talgha.SlotEngine.Rounds;
 
@@ -30,7 +29,6 @@ public sealed class GameDefinitionBuilder
         Paylines = game.Paylines;
         Paytable = game.Paytable;
         Bets = game.Bets;
-        GambleRules = game.GambleRules;
         GambleFeature = game.GambleFeature;
         RoundRules = game.RoundRules;
         Policies = new GamePolicies
@@ -51,7 +49,6 @@ public sealed class GameDefinitionBuilder
     public required IEnumerable<Payline> Paylines { get; init; }
     public required IEnumerable<PaytableEntry> Paytable { get; init; }
     public required BetDefinition Bets { get; init; }
-    public GambleRules? GambleRules { get; init; }
     public GambleFeature? GambleFeature { get; init; }
     /// <summary>Optional complete-round rules. Omission retains the standalone calculator configuration.</summary>
     public RoundRules? RoundRules { get; init; }

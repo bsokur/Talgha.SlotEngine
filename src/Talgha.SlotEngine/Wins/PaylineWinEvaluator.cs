@@ -9,7 +9,7 @@ using Talgha.SlotEngine.Wilds;
 namespace Talgha.SlotEngine.Wins;
 
 /// <summary>Builds left-to-right payline award candidates and selects at most one unchanged award per line.</summary>
-public sealed class PaylineWinEvaluator : IWinEvaluator, IGameRulesValidator
+public sealed class PaylineWinEvaluator : IWinEvaluator
 {
     private readonly bool _exactMatchesOnly;
 
@@ -28,10 +28,8 @@ public sealed class PaylineWinEvaluator : IWinEvaluator, IGameRulesValidator
         string selectionKey = selection.ConfigurationKey;
         ArgumentException.ThrowIfNullOrWhiteSpace(substitutionKey, nameof(substitution));
         ArgumentException.ThrowIfNullOrWhiteSpace(selectionKey, nameof(selection));
-        // Preserve existing fingerprints; length-prefix only keys containing the legacy separator.
-        return substitutionKey.Contains("][", StringComparison.Ordinal) || selectionKey.Contains("][", StringComparison.Ordinal)
-            ? string.Create(CultureInfo.InvariantCulture, $"payline-candidates-v2:{substitutionKey.Length}:{substitutionKey}{selectionKey.Length}:{selectionKey}")
-            : $"payline-candidates-v1[{substitutionKey}][{selectionKey}]";
+        // Length prefixes keep independently supplied child keys unambiguous.
+        return string.Create(CultureInfo.InvariantCulture, $"payline-candidates-v2:{substitutionKey.Length}:{substitutionKey}{selectionKey.Length}:{selectionKey}");
     }
 
     public ISymbolSubstitutionPolicy Substitution { get; }
@@ -53,8 +51,6 @@ public sealed class PaylineWinEvaluator : IWinEvaluator, IGameRulesValidator
     public BigInteger MaximumBasePayout(GameDefinition game, long calculationStake) =>
         (BigInteger)calculationStake * (game.MaximumPaytableMultiplier
             ?? throw new InvalidOperationException("A payline payout bound requires a paytable."));
-
-    public void Validate(GameDefinition game) => ValidateRules(game.ValidationContext);
 
     public void ValidateRules(GameValidationContext rules)
     {

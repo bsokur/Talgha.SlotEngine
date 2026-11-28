@@ -18,12 +18,7 @@ internal static class RoundStateValidator
         }
 
         ValidateSpin(game, state);
-        if (game.RoundRules.Version == RoundRules.ModularVersion)
-        {
-            ModularGambleRound.Validate(game, state);
-            return;
-        }
-        LegacyGambleRound.Validate(game, state);
+        ModularGambleRound.Validate(game, state);
     }
 
     private static void ValidateSpin(GameDefinition game, RoundState state)

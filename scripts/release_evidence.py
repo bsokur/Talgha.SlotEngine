@@ -17,7 +17,7 @@ def read_json(path):
 
 def compare_distribution(current, baseline):
     # Only release identity/provenance may change without an intentional math-baseline change.
-    metadata = {"EngineVersion", "EngineBuildId", "EngineSha256", "GameFileSha256",
+    metadata = {"EngineVersion", "EngineBuildId", "EngineSha256", "GameFileSha256", "Fingerprint",
                 "PackageCanonicalSha256", "IndependentReferenceSha256"}
     expected = {key: value for key, value in baseline.items() if key not in metadata}
     actual = {key: value for key, value in current.items() if key not in metadata}

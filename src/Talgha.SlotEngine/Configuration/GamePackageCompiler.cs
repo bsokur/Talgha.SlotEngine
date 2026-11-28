@@ -1,6 +1,5 @@
 using Talgha.SlotEngine.Configuration.Packages;
 using Talgha.SlotEngine.Definitions;
-using Talgha.SlotEngine.Gambles;
 using Talgha.SlotEngine.Gambles.Configuration;
 using Talgha.SlotEngine.Gambles.Triggers;
 using Talgha.SlotEngine.Limits;
@@ -24,7 +23,6 @@ internal static class GamePackageCompiler
             GameId = package.GameId,
             MathVersion = package.MathVersion,
             VisibleRows = package.VisibleRows,
-            GambleRules = CompileGambleRules(package.Gamble),
             GambleFeature = CompileGambleFeature(package.GambleFeature, modules),
             RoundRules = CompileRoundRules(package.Round),
             Symbols = CompileSymbols(package.Symbols),
@@ -36,18 +34,10 @@ internal static class GamePackageCompiler
         }.Build();
     }
 
-    private static GambleRules? CompileGambleRules(GamblePackage? settings) => settings switch
-    {
-        null => null,
-        { RulesVersion: HigherCardGamble.RulesVersion } rules =>
-            new GambleRules(rules.MaximumAttempts, rules.MaximumPayoutUnits),
-        _ => throw Invalid("gamble.rulesVersion", "is unsupported")
-    };
-
     private static RoundRules? CompileRoundRules(RoundPackage? settings) => settings switch
     {
         null => null,
-        { RulesVersion: RoundRules.CurrentVersion or RoundRules.ModularVersion } rules => new RoundRules(rules.RulesVersion),
+        { RulesVersion: RoundRules.CurrentVersion } rules => new RoundRules(rules.RulesVersion),
         _ => throw Invalid("round.rulesVersion", "is unsupported")
     };
 
@@ -111,14 +101,9 @@ internal static class GamePackageCompiler
 
     private static void ValidatePackageShape(GamePackage package)
     {
-        if (package.SchemaVersion is not (GamePackageLoader.SchemaVersion or GamePackageLoader.ModularSchemaVersion))
+        if (package.SchemaVersion != GamePackageLoader.SchemaVersion)
         {
-            throw Invalid("schemaVersion", "is unsupported; use schema version 1 or 2");
-        }
-        if (package.SchemaVersion == GamePackageLoader.SchemaVersion
-            && (package.GambleFeature is not null || package.Round?.RulesVersion == RoundRules.ModularVersion))
-        {
-            throw Invalid("schemaVersion", "modular round features require schema version 2");
+            throw Invalid("schemaVersion", "is unsupported; use schema version 1");
         }
 
         if (package.Profile != SlotEngine.RulesVersion)

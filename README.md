@@ -34,7 +34,7 @@ All 40 lines are active. Stakes use integer accounting units and must be one of 
 - [Runtime integration contract](docs/runtime/integration-contract.md): proposed production API, durable draws, replay, funding, settlement, and implementation sequence.
 - [Runtime API examples](docs/runtime/api-examples.md): proposed requests and responses for sessions, spins, promotions, gamble, wallets, and recovery.
 - [Gin & Sunrise player journey](docs/runtime/player-journey.md): launch, spins, higher-card gamble commands, settlement, and recovery with sequence diagrams.
-- [Configuration](docs/configuration-reference.md): schema 1/2 packages and validation.
+- [Configuration](docs/configuration-reference.md): schema 1 packages and validation.
 - [Results](docs/results.md): boards, itemized wins, and payout reconciliation.
 - [Higher-card gamble](docs/higher-card-gamble.md): optional five-card risk game, rules, replay, and host ownership.
 - [Architecture](docs/architecture.md) and [source walkthrough](docs/source-walkthrough.md): code responsibilities.
@@ -42,12 +42,12 @@ All 40 lines are active. Stakes use integer accounting units and must be one of 
 - [Code quality](docs/code-quality.md): checks, conventions, and test scope.
 - [Engine releases](docs/releases.md): immutable bundles, independent math gates, archived binaries, and module acceptance.
 
-## Engine version 1.0.1
+## Engine development status
 
-The engine package version is `1.0.1`; Gin & Sunrise game math remains `1.0.0`. This engine release strengthens package-to-math validation and release verification without changing game mathematics. The game package uses ID `gin-and-sunrise`, schema 1, and the `slot-engine-v1` profile. A single call to `Evaluate(game, request, draws)` returns a completed spin. Historical round snapshots still require their original engine binary.
+The engine package version is `1.0.1`; Gin & Sunrise spin mathematics remains `1.0.0`. Packages use schema 1 and the `slot-engine-v1` spin profile. The current development code removes the older round API and validation callbacks. Earlier snapshots require their original engine binary.
 
-The library supplies a separate higher-card gamble evaluator. The separate runtime includes a local HTTP host, persisted practice sessions, and a five-card gamble UI. Each game package can opt in to the gamble. [MIT license](LICENSE).
+The library supplies a higher-card gamble module through the round API. The separate runtime includes a local HTTP host, persisted practice sessions, and a five-card gamble UI. Each game package can opt in to the gamble. [MIT license](LICENSE).
 
-Complete-round callers additionally select `round.rulesVersion: "spin-gamble-round-v1"`. This opt-in changes the game fingerprint; existing sample packages retain their published identities. Normal demo play uses SlotEngine.Apply; its non-wagered previews use the standalone spin API. See the [round design decision](docs/rounds-design.md) for compatibility and extension boundaries.
+Complete-round callers select `round.rulesVersion: "modular-gamble-round-v2"`. Gin & Sunrise includes these rules and its higher-card `gambleFeature`. Use `SlotEngine.Apply` for round progression and `SlotEngine.Evaluate` for standalone spin calculations. See the [round design decision](docs/rounds-design.md).
 
-Schema 2 additionally supports `modular-gamble-round-v2` with a registered `gambleFeature`, an explicit trigger, and a funding policy. The built-in higher-card adapter uses the same mathematics; other gamble modules can be supplied without editing the round processor. See [gamble modules](docs/gamble-modules.md).
+A `gambleFeature` selects a registered module, trigger, and funding policy. Other gamble modules can be supplied without editing the round processor. See [gamble modules](docs/gamble-modules.md).

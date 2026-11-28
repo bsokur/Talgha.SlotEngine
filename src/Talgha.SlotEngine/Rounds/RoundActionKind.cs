@@ -1,10 +1,7 @@
 namespace Talgha.SlotEngine.Rounds;
 
-/// <summary>Available decisions on an existing round. Pick accepts a choice index from zero to three.</summary>
+/// <summary>Available decisions on an existing round; the module supplies its own action names.</summary>
 public enum RoundActionKind
 {
-    Deal,
-    Pick,
-    Collect,
     PlayGamble
 }

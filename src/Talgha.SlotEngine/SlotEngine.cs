@@ -34,7 +34,7 @@ public sealed class SlotEngine : ISlotEngine
     /// <summary>Validates and presents saved state without advancing gameplay.</summary>
     public RoundView Present(GameDefinition game, RoundState state) => _rounds.Present(game, state);
 
-    /// <summary>Compatibility entry point for one spin only. Use Apply for engine-owned feature progression.</summary>
+    /// <summary>Calculates one standalone spin. Use Apply for engine-owned feature progression.</summary>
     public SpinEvaluation Evaluate(GameDefinition game, SpinRequest request, IRandomDrawSource draws) =>
         _spins.Evaluate(game, request, draws);
 }

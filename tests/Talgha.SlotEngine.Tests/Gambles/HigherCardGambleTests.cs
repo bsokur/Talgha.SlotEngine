@@ -13,7 +13,8 @@ public sealed class HigherCardGambleTests
     [Fact]
     public void EveryDistinctDealerPlayerPair_UsesRankOnlyAndHasSymmetricOutcomes()
     {
-        var rules = Fixtures.EngineFixtures.LoadSample("GinAndSunriseGame.json").GambleRules!;
+        var settings = System.Text.Json.Nodes.JsonNode.Parse(Fixtures.EngineFixtures.ReadSampleJson("GinAndSunriseGame.json"))!["gambleFeature"]!["settings"]!;
+        var rules = new GambleRules(settings["maximumAttempts"]!.GetValue<int>(), settings["maximumPayoutUnits"]!.GetValue<long>());
         Assert.Equal("higher-card-v1", rules.Version);
         var classic = new HigherCardGamble(rules);
         int wins = 0;

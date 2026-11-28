@@ -30,10 +30,11 @@ public sealed class ConfigurationTests
     public void GambleRulesAreCompiledBeforeDeferredSymbolMapping()
     {
         var package = JsonNode.Parse(ReadSampleJson("GinAndSunriseGame.json"))!;
-        package["gamble"]!["rulesVersion"] = "unsupported";
+        package["gambleFeature"]!["rulesVersion"] = "unsupported";
         package["symbols"]![0] = -1;
 
-        Assert.Throws<ArgumentException>("gamble.rulesVersion", () => GamePackageLoader.Load(package.ToJsonString()));
+        var error = Assert.Throws<ArgumentException>(() => GamePackageLoader.Load(package.ToJsonString()));
+        Assert.Contains("not registered", error.Message);
     }
 
     [Fact]
@@ -97,9 +98,9 @@ public sealed class ConfigurationTests
     }
 
     [Theory]
-    [InlineData("GinAndSunriseGame.json", "9B8796CEA614E09C93D88CA8E6FA1727023CFFE0A37A62E712BB4872B5B8070D")]
-    [InlineData("PaylineGame.json", "D66C37C0E519B39076141951667BCE650E7E5AA7EF3DEBBF959D6B69E858B41D")]
-    public void ShippedDefinitions_RetainTheirPublishedFingerprint(string sample, string expected) =>
+    [InlineData("GinAndSunriseGame.json", "CD067BFBD76C9D2F54F33F1675DA399E6F070D751C96ADCF49511E8CAED3669D")]
+    [InlineData("PaylineGame.json", "47F13D5294C99B7D17887427BF57C5792344B8B03A89B3360E7C388E5A445054")]
+    public void ShippedDefinitions_HaveStableCurrentFingerprints(string sample, string expected) =>
         Assert.Equal(expected, LoadSample(sample).Fingerprint);
 
     [Fact]
@@ -122,7 +123,7 @@ public sealed class ConfigurationTests
         Assert.Equal("B44EA62AE4E23F6F4C4A568E9B07C6CA4E180469184A1D503F51A0D4FA88C2C8", declining.Fingerprint);
         Assert.Equal(600, new SlotEngine().Evaluate(paying, new("probe", 100), new Zeros()).TotalPayoutUnits);
         Assert.Equal(0, new SlotEngine().Evaluate(declining, new("probe", 100), new Zeros()).TotalPayoutUnits);
-        Assert.Equal("payline-candidates-v1[sub-v1][select-v1]", WithPolicies("sub-v1", "select-v1", true).Wins.ConfigurationKey);
+        Assert.Equal("payline-candidates-v2:6:sub-v19:select-v1", WithPolicies("sub-v1", "select-v1", true).Wins.ConfigurationKey);
     }
 
     [Theory]
@@ -187,9 +188,9 @@ public sealed class ConfigurationTests
     {
         var package = JsonNode.Parse(ReadSampleJson("GinAndSunriseGame.json"))!.AsObject();
         var game = GamePackageLoader.Load(package.ToJsonString());
-        Assert.Equal("higher-card-v1", game.GambleRules!.Version);
+        Assert.Equal("higher-card-v1", game.GambleFeature!.Module.RulesVersion);
         Assert.Equal(game.Fingerprint, new GameDefinitionBuilder(game).Build().Fingerprint);
-        var rules = package["gamble"]!;
+        var rules = package["gambleFeature"]!["settings"]!;
         rules["maximumAttempts"] = 4;
         Assert.NotEqual(game.Fingerprint, GamePackageLoader.Load(package.ToJsonString()).Fingerprint);
         rules["maximumAttempts"] = 5;
@@ -198,11 +199,11 @@ public sealed class ConfigurationTests
         rules["maximumPayoutUnits"] = 1;
         Assert.ThrowsAny<ArgumentException>(() => GamePackageLoader.Load(package.ToJsonString()));
         rules["maximumPayoutUnits"] = 900;
-        rules["rulesVersion"] = "unknown";
+        package["gambleFeature"]!["rulesVersion"] = "unknown";
         Assert.ThrowsAny<ArgumentException>(() => GamePackageLoader.Load(package.ToJsonString()));
-        package.Remove("gamble");
+        package.Remove("gambleFeature");
         var disabled = GamePackageLoader.Load(package.ToJsonString());
-        Assert.Null(disabled.GambleRules);
+        Assert.Null(disabled.GambleFeature);
         Assert.NotEqual(game.Fingerprint, disabled.Fingerprint);
     }
 
@@ -210,7 +211,7 @@ public sealed class ConfigurationTests
     {
         public ImmutableHashSet<SymbolId> InvolvedSymbols => [];
         public bool CanSubstitute(SymbolId actual, SymbolId target) => false;
-        public void Validate(GameDefinition game) { }
+        public void ValidateRules(GameValidationContext game) { }
     }
 
     private sealed record KeyedSelection(string ConfigurationKey, bool Pay) : IAwardSelectionPolicy
@@ -218,6 +219,6 @@ public sealed class ConfigurationTests
         public WinAward? Select(ImmutableArray<WinAward> candidates) =>
             Pay && !candidates.IsEmpty ? candidates[0] : null;
 
-        public void Validate(GameDefinition game) { }
+        public void ValidateRules(GameValidationContext game) { }
     }
 }

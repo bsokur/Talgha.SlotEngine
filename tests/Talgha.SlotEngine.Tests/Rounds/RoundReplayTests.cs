@@ -1,3 +1,4 @@
+using Talgha.SlotEngine.Gambles.Modules;
 using System.Collections.Immutable;
 using System.Text.Json;
 using Talgha.SlotEngine.Randomness;
@@ -17,11 +18,11 @@ public sealed class RoundReplayTests
         RoundAction[] actions =
         [
             new RoundAction.Start("replay-round", 100),
-            new RoundAction.Deal(),
-            new RoundAction.Pick(0),
-            new RoundAction.Deal(),
-            new RoundAction.Pick(1),
-            new RoundAction.Collect()
+            RoundAction.PlayGamble.From(new HigherCardAction("deal")),
+            RoundAction.PlayGamble.From(new HigherCardAction("pick", 0)),
+            RoundAction.PlayGamble.From(new HigherCardAction("deal")),
+            RoundAction.PlayGamble.From(new HigherCardAction("pick", 1)),
+            RoundAction.PlayGamble.From(new HigherCardAction("collect"))
         ];
         var source = new Tape(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
         var evidence = ImmutableArray.CreateBuilder<RoundReplayStep>();
@@ -63,7 +64,7 @@ public sealed class RoundReplayTests
         RoundReplayStep[] collectWithUnexpectedDraw =
         [
             new(action, start.Draws),
-            new(new RoundAction.Collect(), [extra])
+            new(RoundAction.PlayGamble.From(new HigherCardAction("collect")), [extra])
         ];
         Assert.Throws<InvalidOperationException>(() => RoundReplay.Replay(game, collectWithUnexpectedDraw));
     }
@@ -73,7 +74,7 @@ public sealed class RoundReplayTests
     {
         var game = RoundFixtures.Game();
         Assert.ThrowsAny<ArgumentException>(() => RoundReplay.Replay(game, []));
-        Assert.ThrowsAny<ArgumentException>(() => RoundReplay.Replay(game, [new(new RoundAction.Pick(0), [])]));
+        Assert.ThrowsAny<ArgumentException>(() => RoundReplay.Replay(game, [new(RoundAction.PlayGamble.From(new HigherCardAction("pick", 0)), [])]));
     }
 
     [Fact]

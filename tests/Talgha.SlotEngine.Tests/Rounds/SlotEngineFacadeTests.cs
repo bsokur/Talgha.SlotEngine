@@ -1,7 +1,5 @@
 using Talgha.SlotEngine.Rounds;
 using Talgha.SlotEngine.Spins;
-using Talgha.SlotEngine.Definitions;
-using Talgha.SlotEngine.Randomness;
 using Xunit;
 using static Talgha.SlotEngine.Tests.Fixtures.EngineFixtures;
 
@@ -9,20 +7,6 @@ namespace Talgha.SlotEngine.Tests.Rounds;
 
 public sealed class SlotEngineFacadeTests
 {
-    [Fact]
-    public void LegacySpinOnlyImplementation_DoesNotSilentlyExecuteAnotherEngine()
-    {
-        ISlotEngine legacy = new LegacySpinEngine();
-        var game = RoundFixtures.Game();
-        var draws = new Tape(0, 0, 0);
-        var spin = legacy.Evaluate(game, new SpinRequest("legacy", 100), draws);
-        Assert.Equal(200, spin.TotalPayoutUnits);
-        Assert.Throws<NotSupportedException>(() => legacy.Apply(game, null, new RoundAction.Start("round", 100), new Tape()));
-
-        var state = new SlotEngine().Apply(game, null, new RoundAction.Start("round", 100), new Tape(0, 0, 0)).State;
-        Assert.Throws<NotSupportedException>(() => legacy.ValidateState(game, state));
-        Assert.Throws<NotSupportedException>(() => legacy.Present(game, state));
-    }
 
     [Fact]
     public void PublicFacade_PreservesStandaloneAndRoundComponentResults()
@@ -41,13 +25,8 @@ public sealed class SlotEngineFacadeTests
             RoundStateSerializer.Serialize(game, directRound.State),
             RoundStateSerializer.Serialize(game, wrappedRound.State));
         Assert.Equal(directRound.Draws, wrappedRound.Draws);
-        Assert.Equal(RoundPhase.GambleReady, engine.Present(game, wrappedRound.State).Phase);
+        Assert.Equal(RoundPhase.GambleActive, engine.Present(game, wrappedRound.State).Phase);
         engine.ValidateState(game, wrappedRound.State);
     }
 
-    private sealed class LegacySpinEngine : ISlotEngine
-    {
-        public SpinEvaluation Evaluate(GameDefinition game, SpinRequest request, IRandomDrawSource draws) =>
-            new SpinCalculator().Evaluate(game, request, draws);
-    }
 }

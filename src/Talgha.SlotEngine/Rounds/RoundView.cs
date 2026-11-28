@@ -10,7 +10,6 @@ public sealed record RoundView(
     long Revision,
     RoundPhase Phase,
     SpinEvaluation Spin,
-    GambleView? Gamble,
     long PendingPayoutUnits,
     long? FinalPayoutUnits,
     ImmutableArray<RoundActionKind> AllowedActions)

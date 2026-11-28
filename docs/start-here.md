@@ -16,7 +16,7 @@ dotnet run --project tools/Talgha.SlotEngine.Simulator -- simulate 100000 12345 
 
 ## Integrate
 
-Load a schema 1 package once. Give every spin a stable host identifier and an allowed total stake. Supply an `IRandomDrawSource` and call `ISlotEngine.Evaluate`. The result already contains the full payable amount; no continuation or bonus loop is required.
+Load a schema 1 package once. Give every spin a stable host identifier and an allowed total stake. Supply an `IRandomDrawSource` and call `ISlotEngine.Evaluate`. The result contains the standalone spin payout. For complete gameplay with an optional gamble, use `ISlotEngine.Apply` and the [round API](rounds.md); settle only after the round completes.
 
 Store the package, its fingerprint, engine and rules versions, request, draw transcript, and completed result when reproducibility matters. Authenticate stored data and enforce idempotent settlement in the host. [Integration examples](integration.md) are compiled against the produced NuGet package by verification.
 

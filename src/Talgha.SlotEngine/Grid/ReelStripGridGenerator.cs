@@ -7,10 +7,9 @@ using Talgha.SlotEngine.Randomness;
 namespace Talgha.SlotEngine.Grid;
 
 /// <summary>Builds the visible window from one stop per circular strip. Uniform draws give uniform stops.</summary>
-public sealed class ReelStripGridGenerator : IGridGenerator, IGameRulesValidator
+public sealed class ReelStripGridGenerator : IGridGenerator
 {
     public string ConfigurationKey => "uniform-reel-stops-v1";
-    public void Validate(GameDefinition game) => ValidateRules(game.ValidationContext);
     public void ValidateRules(GameValidationContext rules)
     {
     }

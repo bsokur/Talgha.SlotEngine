@@ -11,8 +11,8 @@ from release_evidence import compare_distribution, seal_release, sha256, verify_
 
 class ReleaseEvidenceTests(unittest.TestCase):
     def test_changed_histogram_rejected_even_with_same_rtp(self):
-        baseline = {"RtpFraction": "1", "PayoutUnitsToStopCount": {"0": 1, "2": 1}, "EngineBuildId": "old"}
-        current = dict(baseline, EngineBuildId="new", PackageCanonicalSha256="hash")
+        baseline = {"RtpFraction": "1", "PayoutUnitsToStopCount": {"0": 1, "2": 1}, "EngineBuildId": "old", "Fingerprint": "old-format"}
+        current = dict(baseline, EngineBuildId="new", PackageCanonicalSha256="hash", Fingerprint="current-format")
         compare_distribution(current, baseline)
         current["PayoutUnitsToStopCount"] = {"1": 2}
         with self.assertRaisesRegex(ValueError, "baseline"):

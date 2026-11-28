@@ -14,25 +14,25 @@ namespace Talgha.SlotEngine.Tests.Configuration;
 public sealed class CompiledGameRulesTests
 {
     [Fact]
-    public void ExplicitLegacyValidationTakesPrecedenceForNestedAndTopLevelPolicies()
+    public void RuleValidationRunsForNestedAndTopLevelPolicies()
     {
         var calls = new List<string>();
         var game = new GameDefinitionBuilder(Fixture())
         {
             Policies = new GamePolicies
             {
-                Wins = new PaylineWinEvaluator(new OrdinaryWildSubstitution([], []), new DualValidator("selection", calls)),
-                WinLimit = new DualValidator("cap", calls)
+                Wins = new PaylineWinEvaluator(new OrdinaryWildSubstitution([], []), new RecordingValidator("selection", calls)),
+                WinLimit = new RecordingValidator("cap", calls)
             }
         }.Build();
 
-        Assert.Equal(new[] { "selection:" + game.Fingerprint, "cap:" + game.Fingerprint }, calls);
+        Assert.Equal(new[] { "selection:" + game.GameId, "cap:" + game.GameId }, calls);
     }
 
     [Fact]
     public void InvalidBaseDataIsRejectedBeforePolicyValidation()
     {
-        var cap = new LegacyCap(100);
+        var cap = new RetainingCap(100);
         var builder = new GameDefinitionBuilder(Fixture())
         {
             Symbols = [B],
@@ -40,7 +40,7 @@ public sealed class CompiledGameRulesTests
         };
 
         Assert.Throws<ArgumentException>(() => builder.Build());
-        Assert.Null(cap.Definition);
+        Assert.Null(cap.Rules);
     }
 
     [Fact]
@@ -55,27 +55,15 @@ public sealed class CompiledGameRulesTests
         Assert.Equal(100, engine.Evaluate(game, new("second", 200), new Zeros()).TotalPayoutUnits);
     }
 
-    [Fact]
-    public void LegacyValidationCanReadTheFinalFingerprint()
-    {
-        var cap = new LegacyCap(100);
-        var game = new GameDefinitionBuilder(Fixture())
-        {
-            Policies = new GamePolicies { WinLimit = cap }
-        }.Build();
-
-        Assert.Same(game, cap.Definition);
-        Assert.Equal(game.Fingerprint, cap.FingerprintDuringValidation);
-    }
 
     [Fact]
-    public void LegacyReferenceFromFailedConstructionCannotPlayOrConsumeDraws()
+    public void PayoutCallbackFromFailedConstructionCannotPlayOrConsumeDraws()
     {
-        var cap = new LegacyCap(0);
-        var builder = new GameDefinitionBuilder(Fixture()) { Policies = new GamePolicies { WinLimit = cap } };
+        var retainingWins = new RetainingWins();
+        var builder = new GameDefinitionBuilder(Fixture()) { Policies = new GamePolicies { WinLimit = new RetainingCap(long.MaxValue), Wins = retainingWins } };
 
         Assert.Throws<ArgumentException>(() => builder.Build());
-        var rejected = Assert.IsType<GameDefinition>(cap.Definition);
+        var rejected = Assert.IsType<GameDefinition>(retainingWins.Definition);
         var draws = new Tape(0, 0, 0, 0, 0);
         Assert.Throws<InvalidOperationException>(() => new SlotEngine().Evaluate(rejected, new("failed-build", 100), draws));
         Assert.Equal(0, draws.Used);
@@ -109,7 +97,7 @@ public sealed class CompiledGameRulesTests
 
         public ImmutableHashSet<SymbolId> SubstitutionSymbols => inner.SubstitutionSymbols;
         public bool IsWildSource(SymbolId symbol) => inner.IsWildSource(symbol);
-        public void Validate(GameDefinition game) => inner.Validate(game);
+        public void ValidateRules(GameValidationContext game) => inner.ValidateRules(game);
 
         public BigInteger MaximumBasePayout(GameDefinition game, long calculationStake) => inner.MaximumBasePayout(game, calculationStake);
 
@@ -117,16 +105,15 @@ public sealed class CompiledGameRulesTests
             inner.Evaluate(game, grid, calculationStake);
     }
 
-    private sealed class DualValidator(string name, List<string> calls) : IAwardSelectionPolicy, IWinLimitPolicy, IGameRulesValidator
+    private sealed class RecordingValidator(string name, List<string> calls) : IAwardSelectionPolicy, IWinLimitPolicy
     {
         public string ConfigurationKey => "dual-validator-" + name;
-        public void Validate(GameDefinition game) => calls.Add(name + ":" + game.Fingerprint);
-        public void ValidateRules(GameValidationContext rules) => throw new InvalidOperationException("Explicit Validate must take precedence.");
+        public void ValidateRules(GameValidationContext game) => calls.Add(name + ":" + game.GameId);
         public long? MaximumPayout(long calculationStake) => null;
         public WinAward? Select(ImmutableArray<WinAward> candidates) => candidates.FirstOrDefault();
     }
 
-    private sealed class RulesCap : IWinLimitPolicy, IGameRulesValidator
+    private sealed class RulesCap : IWinLimitPolicy
     {
         public GameValidationContext? Rules { get; private set; }
         public string ConfigurationKey => "half-stake-cap-v1";
@@ -135,17 +122,27 @@ public sealed class CompiledGameRulesTests
         public long? MaximumPayout(long calculationStake) => calculationStake / 2;
     }
 
-    private sealed class LegacyCap(long cap) : IWinLimitPolicy
+    private sealed class RetainingCap(long cap) : IWinLimitPolicy
     {
         public string ConfigurationKey => $"fixed-cap-v1-{cap}";
-        public GameDefinition? Definition { get; private set; }
-        public string? FingerprintDuringValidation { get; private set; }
+        public GameValidationContext? Rules { get; private set; }
         public long? MaximumPayout(long calculationStake) => cap;
-        public void Validate(GameDefinition game)
+        public void ValidateRules(GameValidationContext rules) => Rules = rules;
+    }
+
+    private sealed class RetainingWins : IWinEvaluator
+    {
+        public GameDefinition? Definition { get; private set; }
+        public string ConfigurationKey => "retaining-wins";
+        public ImmutableHashSet<SymbolId> SubstitutionSymbols => [];
+        public ImmutableHashSet<SymbolId> GetPayingSymbols(ImmutableArray<PaytableEntry> paytable) => [A];
+        public void ValidateRules(GameValidationContext rules) { }
+        public BigInteger MaximumBasePayout(GameDefinition game, long calculationStake)
         {
             Definition = game;
-            FingerprintDuringValidation = game.Fingerprint;
+            return -1;
         }
+        public ImmutableArray<WinAward> Evaluate(GameDefinition game, SymbolBoard grid, long calculationStake) => [];
     }
 
     private sealed class DirectionalSubstitution : ISymbolSubstitutionPolicy
@@ -154,6 +151,6 @@ public sealed class CompiledGameRulesTests
         public ImmutableHashSet<SymbolId> InvolvedSymbols => [W, A];
         public bool IsWildSource(SymbolId symbol) => symbol == W;
         public bool CanSubstitute(SymbolId actual, SymbolId target) => actual == W && target == A;
-        public void Validate(GameDefinition game) { }
+        public void ValidateRules(GameValidationContext game) { }
     }
 }

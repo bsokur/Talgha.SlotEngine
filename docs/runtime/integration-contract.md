@@ -6,7 +6,7 @@ See [runtime API examples](api-examples.md) for concrete session, spin, promotio
 
 Follow the [player journey](player-journey.md) for step-by-step launch, play, settlement, and recovery sequences with diagrams.
 
-For complete gameplay, the runtime wraps `ISlotEngine.Apply(game, state, action, draws)` with player authorization, durable execution, random allocation, and settlement. `Evaluate` remains available for standalone calculations. The sections below are the earlier proposed spin/wallet contract; production implementation must reconcile them with the [current round API](../rounds.md), which owns gameplay transitions and private/public state. Casino promotional free spins use the same calculation with host-managed funding.
+For complete gameplay, the runtime wraps `ISlotEngine.Apply(game, state, action, draws)` with player authorization, durable execution, random allocation, and settlement. `Evaluate` remains available for standalone calculations. The proposed spin/wallet contract below uses the [round API](../rounds.md), which owns gameplay transitions and private/public state. Runtime HTTP responses are projections of the public view, not serialized private engine state. Casino promotional free spins use the same calculation with host-managed funding.
 
 This proposal originally targeted the single-spin library and Gin & Sunrise. It builds on [host integration](../integration.md), [architecture](../architecture.md), [completed results](../results.md), and the separate [higher-card gamble](../higher-card-gamble.md).
 
@@ -78,11 +78,11 @@ The runtime validates ownership, request shape, stake eligibility, and funding e
 
 Production requests do not accept seeds, reel stops, draws, outcome data, or a showcase option. Game and accounting identity come from the pinned session rather than client overrides.
 
-The engine invocation is unchanged:
+Both funding modes start a round through the same engine invocation:
 
 ```csharp
-var request = new SpinRequest(evaluationId, stakeUnits);
-var result = engine.Evaluate(game, request, draws);
+var action = new RoundAction.Start(evaluationId, stakeUnits);
+var transition = engine.Apply(game, null, action, draws);
 ```
 
 ## 4. Spin response and retrieval

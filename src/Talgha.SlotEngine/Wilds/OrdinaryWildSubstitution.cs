@@ -6,7 +6,7 @@ using Talgha.SlotEngine.Definitions;
 namespace Talgha.SlotEngine.Wilds;
 
 /// <summary>Allows each configured wild to substitute for each configured ordinary paying target.</summary>
-public sealed class OrdinaryWildSubstitution : ISymbolSubstitutionPolicy, IGameRulesValidator
+public sealed class OrdinaryWildSubstitution : ISymbolSubstitutionPolicy
 {
     /// <summary>Creates substitution rules from disjoint wild and target symbol sets.</summary>
     /// <param name="wilds">Actual symbols that may substitute; an empty set disables substitution.</param>
@@ -44,8 +44,6 @@ public sealed class OrdinaryWildSubstitution : ISymbolSubstitutionPolicy, IGameR
     public bool CanSubstitute(SymbolId actual, SymbolId target) => Wilds.Contains(actual) && Targets.Contains(target);
 
     public bool IsWildSource(SymbolId symbol) => Wilds.Contains(symbol);
-
-    public void Validate(GameDefinition game) => ValidateRules(game.ValidationContext);
 
     public void ValidateRules(GameValidationContext rules)
     {

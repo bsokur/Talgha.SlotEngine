@@ -1,3 +1,4 @@
+using Talgha.SlotEngine.Configuration;
 using System.Collections.Immutable;
 using Talgha.SlotEngine.Definitions;
 using Talgha.SlotEngine.Randomness;
@@ -73,13 +74,13 @@ public sealed class OrdinaryWildCandidateTests
         public ImmutableHashSet<SymbolId> InvolvedSymbols => inner.InvolvedSymbols;
         public bool CanSubstitute(SymbolId actual, SymbolId target) => inner.CanSubstitute(actual, target);
         public bool IsWildSource(SymbolId symbol) => inner.IsWildSource(symbol);
-        public void Validate(GameDefinition game) => inner.Validate(game);
+        public void ValidateRules(GameValidationContext game) => inner.ValidateRules(game);
     }
 
     private sealed class PreferWildAward : IAwardSelectionPolicy
     {
         public string ConfigurationKey => "prefer-wild-award-v1";
-        public void Validate(GameDefinition game)
+        public void ValidateRules(GameValidationContext game)
         {
         }
 

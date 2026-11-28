@@ -22,7 +22,7 @@ public sealed class RoundConfigurationTests
         Assert.NotNull(game.RoundRules);
         Assert.Equal(RoundRules.CurrentVersion, game.RoundRules.Version);
         Assert.Equal(game.RoundRules.Version, game.RoundRules.ConfigurationKey);
-        Assert.Equal(LoadSample(sample).GambleRules, game.GambleRules);
+        Assert.Equal(LoadSample(sample).GambleFeature?.ConfigurationKey, game.GambleFeature?.ConfigurationKey);
     }
 
     [Theory]
@@ -56,7 +56,7 @@ public sealed class RoundConfigurationTests
     [InlineData("GinAndSunriseGame.json")]
     public void RoundRulesChangeIdentityAndSurviveBuilderCopy(string sample)
     {
-        var original = LoadSample(sample);
+        var original = new GameDefinitionBuilder(LoadSample(sample)) { RoundRules = null, GambleFeature = null }.Build();
         var roundGame = new GameDefinitionBuilder(original) { RoundRules = new RoundRules() }.Build();
         var copy = new GameDefinitionBuilder(roundGame).Build();
         var standalone = new GameDefinitionBuilder(roundGame) { RoundRules = null }.Build();
@@ -83,14 +83,14 @@ public sealed class RoundConfigurationTests
     }
 
     [Fact]
-    public void ExplicitNullRoundRetainsTheLegacyIdentity()
+    public void ExplicitNullRoundAllowsStandaloneSpinsWithoutFeatures()
     {
-        var package = JsonNode.Parse(ReadSampleJson("GinAndSunriseGame.json"))!;
+        var package = JsonNode.Parse(ReadSampleJson("PaylineGame.json"))!;
         package["round"] = null;
 
         var game = GamePackageLoader.Load(package.ToJsonString());
 
         Assert.Null(game.RoundRules);
-        Assert.Equal("9B8796CEA614E09C93D88CA8E6FA1727023CFFE0A37A62E712BB4872B5B8070D", game.Fingerprint);
+        Assert.Equal(LoadSample("PaylineGame.json").Fingerprint, game.Fingerprint);
     }
 }

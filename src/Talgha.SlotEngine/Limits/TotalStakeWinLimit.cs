@@ -1,10 +1,9 @@
 using Talgha.SlotEngine.Configuration;
-using Talgha.SlotEngine.Definitions;
 
 namespace Talgha.SlotEngine.Limits;
 
 /// <summary>Explicit gross payout cap for one spin.</summary>
-public sealed class TotalStakeWinLimit : IWinLimitPolicy, IGameRulesValidator
+public sealed class TotalStakeWinLimit : IWinLimitPolicy
 {
     public TotalStakeWinLimit(long multiplier)
     {
@@ -20,7 +19,6 @@ public sealed class TotalStakeWinLimit : IWinLimitPolicy, IGameRulesValidator
     public string ConfigurationKey => $"total-stake-spin-limit-v1:{Multiplier}";
     /// <exception cref="OverflowException">The stake multiplied by the cap factor exceeds integer payout storage.</exception>
     public long? MaximumPayout(long calculationStake) => checked(calculationStake * Multiplier);
-    public void Validate(GameDefinition game) => ValidateRules(game.ValidationContext);
     public void ValidateRules(GameValidationContext rules)
     {
         if ((System.Numerics.BigInteger)rules.Bets.AllowedTotalStakeUnits.Max() * Multiplier > long.MaxValue)

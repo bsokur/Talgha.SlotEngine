@@ -1,6 +1,5 @@
 using System.Collections.Immutable;
 using Talgha.SlotEngine.Definitions;
-using Talgha.SlotEngine.Gambles;
 using Talgha.SlotEngine.Gambles.Configuration;
 using Talgha.SlotEngine.Grid;
 using Talgha.SlotEngine.Limits;
@@ -12,7 +11,7 @@ using Talgha.SlotEngine.Wins;
 namespace Talgha.SlotEngine.Configuration;
 
 /// <summary>
-/// Read-only rule view for <see cref="IGameRulesValidator"/>. It exposes the captured definition
+/// Read-only rule view for <see cref="IGameComponent"/>. It exposes the captured definition
 /// data and resolved policies, without exposing spin execution or partially compiled payout limits.
 /// </summary>
 public sealed class GameValidationContext
@@ -31,7 +30,6 @@ public sealed class GameValidationContext
     public ImmutableArray<PaytableEntry> Paytable => _game.Paytable;
     public ImmutableArray<SymbolId> PayingSymbols => _game.PayingSymbols;
     public BetDefinition Bets => _game.Bets;
-    public GambleRules? GambleRules => _game.GambleRules;
     public GambleFeature? GambleFeature => _game.GambleFeature;
     public RoundRules? RoundRules => _game.RoundRules;
     public IGridGenerator GridGenerator => _game.GridGenerator;
@@ -42,6 +40,5 @@ public sealed class GameValidationContext
 
     public bool HasSymbol(SymbolId symbol) => _game.HasSymbol(symbol);
 
-    // Preserve explicit legacy overrides; the default interface forwards to ValidateRules.
-    internal void ValidateComponent(IGameComponent component) => component.Validate(_game);
+    internal void ValidateComponent(IGameComponent component) => component.ValidateRules(this);
 }

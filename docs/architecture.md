@@ -15,7 +15,7 @@ SlotEngine is the public facade for complete rounds and standalone spins. It del
 
 The optional [higher-card gamble](higher-card-gamble.md) remains a separate stateless calculator. It accepts and returns private gamble state after a completed spin; it is never invoked by `SlotEngine.Evaluate`. Its deck, limits, and transition rules have their own identity. Standalone callers coordinate these operations themselves.
 
-For definitions selecting `spin-gamble-round-v1`, [RoundEngine](rounds.md) owns that coordination inside the engine: it evaluates a spin, offers an eligible gamble, routes subsequent actions, and determines round completion and final entitlement. `RoundState` is explicit input/output, not mutable state retained by the processor. Private snapshots and per-action draw evidence remain separate from the public `RoundView`. See the [design decision](rounds-design.md) for the versioned composition boundary.
+For definitions selecting `modular-gamble-round-v2`, [RoundEngine](rounds.md) evaluates a spin, offers an eligible feature, routes module actions, and determines final entitlement. Private `RoundState` and draw evidence are separate from the public `RoundView`.
 
 For `modular-gamble-round-v2`, `ModularGambleRound` evaluates the configured trigger and funding policy, then delegates creation, actions, validation, and public projection to the registered `IGambleModule`. The compiled game definition retains that configured module; no mutable global registry or runtime assembly discovery is involved. See [gamble modules](gamble-modules.md).
 
@@ -23,7 +23,7 @@ For `modular-gamble-round-v2`, `ModularGambleRound` evaluates the configured tri
 
 | Component | Responsibility |
 | --- | --- |
-| `Configuration` | Strict schema 1/2 loading, policy construction, validation, canonical game fingerprint |
+| `Configuration` | Strict schema 1 loading, policy construction, validation, canonical game fingerprint |
 | `Definitions` | Immutable symbols, strips, paylines, paytable, and accepted stakes |
 | `Grid` | Board representation and strip-stop generation |
 | `Wilds` | Ordinary substitution and deterministic reel expansion |
@@ -79,7 +79,7 @@ The game pays five units for `cherry, wild, cherry` at a one-unit stake. Substit
 
 `GameDefinitionBuilder` captures collections, validates base rules and builds indexes, resolves policies, calculates the fingerprint, then validates components and compiles payout bounds for each allowed stake. Execution is blocked until construction succeeds, even if a callback retains a failed definition.
 
-New components should implement `IGameRulesValidator.ValidateRules`. Top-level and nested checks use the original `IGameComponent.Validate` contract: explicit legacy implementations take precedence; otherwise the default interface forwards to `ValidateRules`. Callbacks can read the fingerprint. Nested substitution and selection policies are validated once, in that order.
+All grid, win, scatter, substitution, selection, and payout-limit components implement `IGameComponent.ValidateRules(GameValidationContext)`. There is no fallback to a game-definition validation callback. The read-only rule view exposes captured data and resolved policies. Nested substitution and selection policies are validated once, in that order.
 
 Custom evaluators declare paying symbols through `GetPayingSymbols`. Expansion requires each wild source in both `IsWildSource` and `SubstitutionSymbols`; decorators must forward these declarations. Put all behavior settings in `ConfigurationKey` and declare conservative payout bounds.
 
@@ -91,8 +91,8 @@ The engine does not own accounts, wallets, concurrency control, durable storage,
 
 ## Version identity
 
-The first release is package version 1.0.0, using schema 1 and the `slot-engine-v1` rules profile. Retain the exact package, math version, engine version, and game fingerprint with replay records. Future mathematical or execution changes need an explicit version decision.
+Package version 1.0.1 supports schema 1 and the `slot-engine-v1` spin mathematics. Retain the exact package, math version, engine version, build ID, and game fingerprint with replay records.
 
-Optional round rules select `spin-gamble-round-v1` or `modular-gamble-round-v2` and contribute to the fingerprint when configured. Omitting them retains the legacy fingerprint. A restored round must match its configured rules, game fingerprint, and engine release; structural validation does not establish authenticity. Full action/draw replay verifies the recorded gameplay calculations.
+Optional round rules select only `modular-gamble-round-v2`. A configured gamble feature requires them. A restored round must match its rules, game fingerprint, and engine release; structural validation does not establish authenticity. Full action/draw replay verifies recorded calculations.
 
 Payline evaluators combine the substitution and award-selection keys in a fixed order. When either key contains the separator `][`, the evaluator encodes each key's length to identify the pair unambiguously.

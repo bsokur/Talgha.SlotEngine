@@ -15,3 +15,5 @@ The existing browser experience remains available in Development/Practice mode. 
 Existing private session files must remain with their original engine build and resolved game fingerprint. Do not rewrite identifiers or silently migrate pending hands. The extracted runtime's migration guide explains how to reuse a compatible local data directory.
 
 The runtime bootstrap dependency is the frozen, locally verified engine `1.0.1` package. Production distribution still requires a traceable release through the engine release process. This extraction does not publish packages or create a GitHub remote.
+
+The current development engine retains package version 1.0.1 but has changed API contracts. The extracted runtime must migrate its package configuration, actions, state, and custom component validation before updating its dependency; its frozen 1.0.1 setup is historical.

@@ -28,7 +28,8 @@ internal static class SpinResultValidator
     {
         if (result.RulesVersion != SlotEngine.RulesVersion || !IdentityText.IsValid(result.EvaluationId)
             || !IdentityText.IsValid(result.GameId) || !IdentityText.IsValid(result.MathVersion)
-            || !IdentityText.IsValid(result.GameFingerprint) || !IdentityText.IsValid(result.EngineVersion))
+            || !IdentityText.IsValid(result.GameFingerprint) || !IdentityText.IsValid(result.EngineVersion)
+            || result.EngineBuildId == Guid.Empty)
         {
             throw new SpinResultValidationException("Result identity text is invalid or the rules version is unsupported.");
         }

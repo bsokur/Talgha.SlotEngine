@@ -97,7 +97,7 @@ public sealed class ResultSerializationTests
     }
 
     [Fact]
-    public void FixedV1Archive_PreservesFieldsAndOptionalBuildIdentity()
+    public void Archive_PreservesFieldsAndRequiresBuildIdentity()
     {
         var archive = JsonNode.Parse(V1Archive)!.AsObject();
         var restored = SpinResultSerializer.Deserialize(V1Archive);
@@ -105,7 +105,11 @@ public sealed class ResultSerializationTests
         Assert.Equal(700, restored.TotalPayoutUnits);
         Assert.True(JsonNode.DeepEquals(archive, JsonNode.Parse(SpinResultSerializer.Serialize(restored))));
         Assert.True(archive.Remove("EngineBuildId"));
-        Assert.Null(SpinResultSerializer.Deserialize(archive.ToJsonString()).EngineBuildId);
+        Assert.Throws<JsonException>(() => SpinResultSerializer.Deserialize(archive.ToJsonString()));
+        archive["EngineBuildId"] = null;
+        Assert.Throws<JsonException>(() => SpinResultSerializer.Deserialize(archive.ToJsonString()));
+        archive["EngineBuildId"] = Guid.Empty;
+        Assert.Throws<JsonException>(() => SpinResultSerializer.Deserialize(archive.ToJsonString()));
     }
 
     [Fact]

@@ -1,51 +1,29 @@
 using System.Text.Json.Serialization;
-using Talgha.SlotEngine.Gambles;
 using Talgha.SlotEngine.Spins;
 
 namespace Talgha.SlotEngine.Rounds;
 
-/// <summary>
-/// Immutable private state. Contains hidden cards; never expose this to a player or accept it from one.
-/// The host owns authenticity, durable storage, concurrency, and settlement. Revision counts accepted actions.
-/// </summary>
+/// <summary>Private gameplay snapshot. The host owns storage, authenticity, concurrency, and settlement.</summary>
 public sealed record RoundState(
     string RoundId,
     string RulesKey,
     long Revision,
-    SpinEvaluation Spin,
-    GambleState? Gamble)
+    SpinEvaluation Spin)
 {
-    /// <summary>Version 2 module snapshot; legacy rounds retain Gamble instead.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    /// <summary>Private module state, including hidden cards; never accept it from or send it to a player.</summary>
     public GambleFeatureState? Feature { get; init; }
 
     [JsonIgnore]
-    public RoundPhase Phase
-    {
-        get
-        {
-            if (Feature is { } feature)
-            {
-                return feature.IsCompleted ? RoundPhase.Completed : RoundPhase.GambleActive;
-            }
-            return Gamble?.Status switch
-            {
-                GambleStatus.Ready => RoundPhase.GambleReady,
-                GambleStatus.AwaitingPick => RoundPhase.AwaitingPick,
-                null or GambleStatus.Collected or GambleStatus.Lost => RoundPhase.Completed,
-                _ => throw new InvalidOperationException("Unknown gamble status.")
-            };
-        }
-    }
+    public RoundPhase Phase => Feature is { IsCompleted: false } ? RoundPhase.GambleActive : RoundPhase.Completed;
 
     [JsonIgnore]
     public long PendingPayoutUnits => Phase == RoundPhase.Completed ? 0 : CurrentAmountUnits;
 
-    /// <summary>Gross final entitlement, including zero for a loss; null while gameplay is unfinished. Not a payment receipt.</summary>
+    /// <summary>Complete final entitlement; null during gameplay. This is not a payment receipt.</summary>
     [JsonIgnore]
     public long? FinalPayoutUnits => Phase == RoundPhase.Completed ? CurrentAmountUnits : null;
 
     private long CurrentAmountUnits => Feature is { } feature
         ? checked(feature.RetainedPayoutUnits + feature.AmountUnits)
-        : Gamble?.AmountUnits ?? Spin.TotalPayoutUnits;
+        : Spin.TotalPayoutUnits;
 }

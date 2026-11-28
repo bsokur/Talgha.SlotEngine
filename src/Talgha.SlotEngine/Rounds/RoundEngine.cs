@@ -32,9 +32,7 @@ public sealed class RoundEngine : IRoundEngine
         {
             ArgumentNullException.ThrowIfNull(state);
             ValidateState(game, state);
-            next = game.RoundRules!.Version == RoundRules.ModularVersion
-                ? ModularGambleRound.Advance(game, state, action, recording)
-                : LegacyGambleRound.Advance(game, state, action, recording);
+            next = ModularGambleRound.Advance(game, state, action, recording);
         }
 
         return new RoundTransition(next, Present(game, next), recording.Snapshot());
@@ -56,9 +54,7 @@ public sealed class RoundEngine : IRoundEngine
     {
         IdentityText.Require(action.RoundId, nameof(action.RoundId));
         var spin = _spins.Evaluate(game, new SpinRequest(SpinId(action.RoundId), action.StakeUnits), draws);
-        return game.RoundRules!.Version == RoundRules.ModularVersion
-            ? ModularGambleRound.Start(game, action.RoundId, spin, draws)
-            : LegacyGambleRound.Start(game, action.RoundId, spin);
+        return ModularGambleRound.Start(game, action.RoundId, spin, draws);
     }
 
     internal static void RequireRoundRules(GameDefinition game)

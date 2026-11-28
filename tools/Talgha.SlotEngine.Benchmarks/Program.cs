@@ -36,8 +36,10 @@ void Measure(string name, string[] omittedFeatures)
         draws[i] = new FixedReelStops(game, stops);
         var result = engine.Evaluate(game, request, draws[i]);
         // Build identity changes on recompilation. Compare all math, evidence and configuration fields.
-        var json = SpinResultSerializer.Serialize(result with { EngineBuildId = null, EngineVersion = "benchmark" });
-        hash.AppendData(Encoding.UTF8.GetBytes(json));
+        var evidence = JsonNode.Parse(SpinResultSerializer.Serialize(result))!.AsObject();
+        evidence.Remove("EngineBuildId");
+        evidence.Remove("EngineVersion");
+        hash.AppendData(Encoding.UTF8.GetBytes(evidence.ToJsonString()));
     }
 
     RunSample();

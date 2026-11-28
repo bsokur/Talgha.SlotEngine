@@ -42,7 +42,7 @@ The exact base-spin return is 2,446,133,441 / 2,548,039,680. Expansion occurs on
 
 ## Exact base-spin distribution
 
-The release enumerator evaluates every one of the **254,803,968** equally likely reel-stop combinations at stake 40 using the engine's public spin API. It counts how often each gross payout occurs and checks the exact return fraction against the independent Python calculation above. The [complete payout distribution](math/gin-and-sunrise-distribution.json) records the histogram, the engine and game hashes, and a stop combination attaining the maximum.
+The release enumerator evaluates every one of the **254,803,968** equally likely reel-stop combinations at stake 40 using the engine's public spin API. It counts how often each gross payout occurs and checks the exact return fraction against the independent Python calculation above. The historical engine-1.0.0 [complete payout distribution](math/gin-and-sunrise-distribution.json) records the histogram, the engine and game hashes, and a stop combination attaining the maximum.
 
 | Measure | Result |
 | --- | ---: |

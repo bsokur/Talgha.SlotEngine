@@ -5,7 +5,7 @@ using Talgha.SlotEngine.Definitions;
 namespace Talgha.SlotEngine.Wins;
 
 /// <summary>Chooses the largest base payout, breaking ties by match count, symbol priority, then symbol identifier.</summary>
-public sealed class HighestPayingAward : IAwardSelectionPolicy, IGameRulesValidator
+public sealed class HighestPayingAward : IAwardSelectionPolicy
 {
     /// <param name="symbolPriority">Symbols in preferred order; omitted symbols follow listed symbols.</param>
     public HighestPayingAward(IEnumerable<SymbolId>? symbolPriority = null)
@@ -20,8 +20,6 @@ public sealed class HighestPayingAward : IAwardSelectionPolicy, IGameRulesValida
     public ImmutableArray<SymbolId> SymbolPriority { get; }
 
     public string ConfigurationKey => $"highest-payout-v1:{string.Join(',', SymbolPriority.Select(s => s.Value))}";
-
-    public void Validate(GameDefinition game) => ValidateRules(game.ValidationContext);
 
     public void ValidateRules(GameValidationContext rules)
     {

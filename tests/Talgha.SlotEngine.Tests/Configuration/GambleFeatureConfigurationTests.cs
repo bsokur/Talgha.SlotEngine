@@ -16,12 +16,11 @@ public sealed class GambleFeatureConfigurationTests
     {
         var game = GamePackageLoader.Load(Package().ToJsonString());
 
-        Assert.Equal(RoundRules.ModularVersion, game.RoundRules!.Version);
+        Assert.Equal(RoundRules.CurrentVersion, game.RoundRules!.Version);
         Assert.Equal("higher-card", game.GambleFeature!.Module.Type);
         Assert.Equal("higher-card-v1", game.GambleFeature.Module.RulesVersion);
         Assert.Equal(10_000, game.GambleFeature.Module.MaximumPayoutUnits);
         Assert.False(game.GambleFeature.Funding.IsAdditionalAward);
-        Assert.Null(game.GambleRules);
         Assert.Equal(game.Fingerprint, new GameDefinitionBuilder(game).Build().Fingerprint);
     }
 
@@ -50,7 +49,7 @@ public sealed class GambleFeatureConfigurationTests
     }
 
     [Theory]
-    [InlineData("legacy-schema")]
+    [InlineData("unsupported-schema")]
     [InlineData("legacy-round")]
     [InlineData("legacy-gamble")]
     [InlineData("missing-round")]
@@ -67,8 +66,8 @@ public sealed class GambleFeatureConfigurationTests
         var feature = package["gambleFeature"]!;
         switch (error)
         {
-            case "legacy-schema": package["schemaVersion"] = 1; break;
-            case "legacy-round": package["round"]!["rulesVersion"] = RoundRules.CurrentVersion; break;
+            case "unsupported-schema": package["schemaVersion"] = 2; break;
+            case "legacy-round": package["round"]!["rulesVersion"] = "spin-gamble-round-v1"; break;
             case "legacy-gamble":
                 package["gamble"] = new JsonObject { ["rulesVersion"] = "higher-card-v1", ["maximumAttempts"] = 5, ["maximumPayoutUnits"] = 10_000 };
                 break;
@@ -88,7 +87,14 @@ public sealed class GambleFeatureConfigurationTests
                 break;
         }
 
-        Assert.ThrowsAny<ArgumentException>(() => GamePackageLoader.Load(package.ToJsonString()));
+        if (error == "legacy-gamble")
+        {
+            Assert.Throws<JsonException>(() => GamePackageLoader.Load(package.ToJsonString()));
+        }
+        else
+        {
+            Assert.ThrowsAny<ArgumentException>(() => GamePackageLoader.Load(package.ToJsonString()));
+        }
     }
 
     [Fact]
@@ -120,8 +126,8 @@ public sealed class GambleFeatureConfigurationTests
     private static JsonObject Package()
     {
         var package = JsonNode.Parse(ReadSampleJson("PaylineGame.json"))!.AsObject();
-        package["schemaVersion"] = 2;
-        package["round"] = new JsonObject { ["rulesVersion"] = RoundRules.ModularVersion };
+        package["schemaVersion"] = 1;
+        package["round"] = new JsonObject { ["rulesVersion"] = RoundRules.CurrentVersion };
         package["gambleFeature"] = new JsonObject
         {
             ["type"] = "higher-card",

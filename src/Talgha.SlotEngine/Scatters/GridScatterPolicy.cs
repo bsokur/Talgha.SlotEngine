@@ -7,7 +7,7 @@ using Talgha.SlotEngine.Grid;
 namespace Talgha.SlotEngine.Scatters;
 
 /// <summary>Evaluates each scatter independently and pays only its highest qualifying threshold.</summary>
-public sealed class GridScatterPolicy : IScatterEvaluator, IGameRulesValidator
+public sealed class GridScatterPolicy : IScatterEvaluator
 {
     public GridScatterPolicy(IEnumerable<ScatterRule> rules)
     {
@@ -35,8 +35,6 @@ public sealed class GridScatterPolicy : IScatterEvaluator, IGameRulesValidator
 
     public string ConfigurationKey =>
         "independent-scatters-v1:" + string.Join('|', Rules.Select(GetRuleConfigurationKey));
-
-    public void Validate(GameDefinition game) => ValidateRules(game.ValidationContext);
 
     public void ValidateRules(GameValidationContext rules)
     {

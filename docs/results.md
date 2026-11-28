@@ -37,6 +37,6 @@ Write completed results with `SpinResultSerializer.Serialize`. Read trusted arch
 
 For verification, retain the exact game package and use `ReplayDrawSource` to recompute the same request. Compare the complete archive contents with `archived.HasSameEvidenceAs(repeated)`. This includes nested board cells and award arrays. The host establishes provenance and controls settlement. The [integration examples](integration.md) demonstrate this flow.
 
-Comparison includes award/position order and the optional engine build ID. A null argument returns false; otherwise both operands are validated in order. Invalid evidence throws `JsonException`.
+Comparison includes award/position order and the required engine build ID. A null argument returns false; otherwise both operands are validated in order. Invalid evidence throws `JsonException`.
 
 V1 checkpoint and bonus JSON are unsupported. Retain the old engine and packages when historical replay is needed.

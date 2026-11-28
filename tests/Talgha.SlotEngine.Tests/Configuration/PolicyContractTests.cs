@@ -1,3 +1,4 @@
+using Talgha.SlotEngine.Configuration;
 using System.Collections.Immutable;
 using System.Numerics;
 using Talgha.SlotEngine.Definitions;
@@ -163,7 +164,7 @@ public sealed class PolicyContractTests
         private readonly ImmutableHashSet<SymbolId> _paying = (paying ?? [A]).ToImmutableHashSet();
         public ImmutableHashSet<SymbolId> SubstitutionSymbols { get; } = (substitutions ?? []).ToImmutableHashSet();
         public string ConfigurationKey => "test-wins-v1";
-        public void Validate(GameDefinition game)
+        public void ValidateRules(GameValidationContext game)
         {
         }
         public ImmutableHashSet<SymbolId> GetPayingSymbols(ImmutableArray<PaytableEntry> paytable) => _paying;
@@ -186,7 +187,7 @@ public sealed class PolicyContractTests
         public ImmutableHashSet<SymbolId> Symbols { get; } = [S];
         public long MaximumAwardMultiplier => maximum;
         public string ConfigurationKey => "test-scatters-v1";
-        public void Validate(GameDefinition game)
+        public void ValidateRules(GameValidationContext game)
         {
         }
         public ImmutableArray<ScatterResult> Evaluate(GameDefinition game, SymbolBoard grid, long calculationStake) =>
@@ -196,7 +197,7 @@ public sealed class PolicyContractTests
     private sealed class RecordingCap(List<string> calls) : IWinLimitPolicy
     {
         public string ConfigurationKey => "recording-cap-v1";
-        public void Validate(GameDefinition game) { }
+        public void ValidateRules(GameValidationContext game) { }
         public long? MaximumPayout(long calculationStake)
         {
             calls.Add($"cap:{calculationStake}");
@@ -207,7 +208,7 @@ public sealed class PolicyContractTests
     private sealed class InventedAward : IAwardSelectionPolicy
     {
         public string ConfigurationKey => "invented-award-v1";
-        public void Validate(GameDefinition game)
+        public void ValidateRules(GameValidationContext game)
         {
         }
         public WinAward? Select(ImmutableArray<WinAward> candidates) =>

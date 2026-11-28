@@ -3,93 +3,85 @@ using System.Text.Json;
 using Talgha.SlotEngine;
 using Talgha.SlotEngine.Configuration;
 using Talgha.SlotEngine.Gambles;
+using Talgha.SlotEngine.Gambles.Modules;
 using Talgha.SlotEngine.Randomness;
-using Talgha.SlotEngine.Spins;
+using Talgha.SlotEngine.Rounds;
 
-// Invoked in separate processes by verify-release-replay.ps1 against the packaged DLL.
+// Separate processes verify the packaged DLL using a persisted private round snapshot.
 var engine = new SlotEngine();
 var game = GamePackageLoader.Load(File.ReadAllText(args[1]));
-var gamble = new HigherCardGamble(game.GambleRules ?? throw new InvalidOperationException("Expected higher-card rules."));
+if (game.GambleFeature?.Module.Type != "higher-card")
+{
+    throw new InvalidOperationException("Expected the configured higher-card module.");
+}
 string checkpoint = args[2];
 if (args[0] == "allocate")
 {
-    // Choose an eligible spin for this verification. Each draw of each spin uses the OS provider.
-    for (int i = 0; i < 10_000; i++)
+    for (int attempt = 0; attempt < 10_000; attempt++)
     {
-        var draws = new RecordingDrawSource(new OsRandomSource());
-        var request = new SpinRequest(Guid.NewGuid().ToString("N"), game.Bets.AllowedTotalStakeUnits[0]);
-        var spin = engine.Evaluate(game, request, draws);
-        if (!gamble.CanOffer(spin.TotalPayoutUnits))
-        {
-            continue;
-        }
-
-        var dealDraws = new RecordingDrawSource(new OsRandomSource());
-        var pendingHand = gamble.Deal(gamble.Create("release-hand", request.EvaluationId, spin.TotalPayoutUnits), dealDraws);
-        var saved = new Checkpoint(Environment.ProcessId, request, SpinResultSerializer.Serialize(spin),
-            draws.Snapshot().ToArray(), pendingHand, dealDraws.Snapshot().ToArray());
+        var action = new RoundAction.Start(Guid.NewGuid().ToString("N"), game.Bets.AllowedTotalStakeUnits[0]);
+        var start = engine.Apply(game, null, action, new OsRandomSource());
+        if (start.State.Phase == RoundPhase.Completed) { continue; }
+        var deal = engine.Apply(game, start.State, CardAction("deal"), new OsRandomSource());
+        var saved = new Checkpoint(Environment.ProcessId, RoundStateSerializer.Serialize(game, deal.State),
+            [new(action, start.Draws), new(CardAction("deal"), deal.Draws)]);
         using (var output = new FileStream(checkpoint + ".pending", FileMode.CreateNew, FileAccess.Write))
         {
             JsonSerializer.Serialize(output, saved);
             output.Flush(flushToDisk: true);
         }
         File.Move(checkpoint + ".pending", checkpoint);
-        Environment.Exit(75); // Deliberately stop after the checkpoint, with the hand still awaiting a pick.
+        Environment.Exit(75); // Stop with the saved hand awaiting a pick.
     }
     throw new InvalidOperationException("Could not sample an eligible spin.");
 }
-
-if (args[0] != "recover")
-{
-    throw new ArgumentException("Expected allocate or recover.");
-}
+if (args[0] != "recover") { throw new ArgumentException("Expected allocate or recover."); }
 var data = JsonSerializer.Deserialize<Checkpoint>(File.ReadAllText(checkpoint))!;
-var original = SpinResultSerializer.DeserializeTrusted(data.SpinArchive);
-var replay = new RecordingDrawSource(new ReplayDrawSource(data.SpinDraws));
-var repeated = engine.Evaluate(game, data.Request, replay);
-Require(original.HasSameEvidenceAs(repeated) && repeated.GameFingerprint == game.Fingerprint, "spin evidence or identity");
-Require(replay.Snapshot().Length == data.SpinDraws.Length, "unconsumed spin draws");
-
-var ready = gamble.Create(data.Hand.GambleId, repeated.EvaluationId, repeated.TotalPayoutUnits);
-var dealReplay = new RecordingDrawSource(new ReplayDrawSource(data.HandDraws));
-var hand = gamble.Deal(ready, dealReplay);
-gamble.ValidateState(data.Hand);
-Require(dealReplay.Snapshot().Length == data.HandDraws.Length, "unconsumed hand draws");
-Require(hand.Status == GambleStatus.AwaitingPick && SameState(data.Hand, hand), "saved hand");
-var picked = gamble.Pick(data.Hand, 0);
-Require(SameState(picked, gamble.Pick(hand, 0)), "replayed choice");
+var restored = RoundStateSerializer.Deserialize(game, data.RoundArchive);
+var replayed = RoundReplay.Replay(game, data.Steps);
+Require(SameState(restored, replayed), "restored round and replay evidence");
+var hand = GambleJson.Deserialize<GambleState>(restored.Feature!.Data);
+Require(hand.Status == GambleStatus.AwaitingPick, "saved hand");
+Require(GambleJson.Deserialize<HigherCardView>(engine.Present(game, restored).Feature!.Data).RevealedChoices.IsEmpty,
+    "hidden choices before pick");
+var pickAction = CardAction("pick", 0);
+var picked = engine.Apply(game, restored, pickAction, new ReplayDrawSource([]));
+Require(SameState(picked.State, engine.Apply(game, replayed, pickAction, new ReplayDrawSource([])).State), "replayed choice");
 int comparison = hand.Cards[1].Rank.CompareTo(hand.Cards[0].Rank);
-long expected = comparison switch { > 0 => checked(ready.AmountUnits * 2), 0 => ready.AmountUnits, _ => 0 };
-var terminal = picked.Status == GambleStatus.Ready ? gamble.Collect(picked) : picked;
-Require(terminal.AmountUnits == expected && terminal.Status == (expected == 0 ? GambleStatus.Lost : GambleStatus.Collected),
-    "terminal gamble payout");
-gamble.ValidateState(terminal);
-
-var changed = data.SpinDraws.ToArray();
-var first = changed[0];
-changed[0] = first with { Value = (first.Value + 1) % first.Request.ExclusiveUpperBound };
-Require(!original.HasSameEvidenceAs(engine.Evaluate(game, data.Request, new ReplayDrawSource(changed))), "substituted reel stop");
-Reject(() => engine.Evaluate(game, data.Request, new ReplayDrawSource(data.SpinDraws.Skip(1))));
-changed[0] = first with { Request = first.Request with { Purpose = "altered-purpose" } };
-Reject(() => engine.Evaluate(game, data.Request, new ReplayDrawSource(changed)));
-Reject(() => gamble.Deal(ready, new ReplayDrawSource(data.HandDraws.Skip(1))));
-
-// Exercise a tie through the final permitted attempt, independently of the random hand's outcome.
-var tie = gamble.Create("tie-at-limit", "fixed-accounting-vector", 100);
-for (int attempt = 1; attempt <= gamble.Rules.MaximumAttempts; attempt++)
+long expected = comparison switch { > 0 => checked(hand.AmountUnits * 2), 0 => hand.AmountUnits, _ => 0 };
+var steps = data.Steps.ToList();
+steps.Add(new(pickAction, picked.Draws));
+var terminal = picked;
+if (terminal.State.Phase != RoundPhase.Completed)
 {
-    // Dealer and first choice both rank two, in different suits.
-    tie = gamble.Pick(gamble.Deal(tie, FixedHandDraws(tie, firstChoiceOffset: 12)), 0);
-    Require(tie.LastOutcome == GambleOutcome.Tied && tie.AttemptsUsed == attempt && tie.AmountUnits == 100, "tie accounting");
+    terminal = engine.Apply(game, terminal.State, CardAction("collect"), new ReplayDrawSource([]));
+    steps.Add(new(CardAction("collect"), terminal.Draws));
 }
-Require(tie.Status == GambleStatus.Collected, "terminal tie");
-Reject(() => gamble.Deal(tie, new ReplayDrawSource([])));
+Require(terminal.State.FinalPayoutUnits == expected, "terminal gamble payout");
+Require(SameState(terminal.State, RoundReplay.Replay(game, steps)), "complete round replay");
+var firstStep = data.Steps[0];
+var firstDraw = firstStep.Draws[0];
+var changedDraw = firstDraw with { Value = (firstDraw.Value + 1) % firstDraw.Request.ExclusiveUpperBound };
+var originalSpin = restored.Spin;
+var changedSpin = engine.Apply(game, null, firstStep.Action, new ReplayDrawSource(firstStep.Draws.SetItem(0, changedDraw))).State.Spin;
+Require(!originalSpin.HasSameEvidenceAs(changedSpin), "substituted reel stop");
+Reject(() => RoundReplay.Replay(game, [firstStep with { Draws = firstStep.Draws.RemoveAt(0) }]));
+changedDraw = firstDraw with { Request = firstDraw.Request with { Purpose = "altered-purpose" } };
+Reject(() => RoundReplay.Replay(game, [firstStep with { Draws = firstStep.Draws.SetItem(0, changedDraw) }]));
+Reject(() => RoundReplay.Replay(game, [firstStep, data.Steps[1] with { Draws = data.Steps[1].Draws.RemoveAt(0) }]));
 
-var atLimit = gamble.Create("win-at-limit", "fixed-accounting-vector", gamble.Rules.MaximumPayoutUnits / 2);
-var winningHand = gamble.Deal(atLimit, FixedHandDraws(atLimit, firstChoiceOffset: 0));
-var paidAtLimit = gamble.Pick(winningHand, 0);
-Require(paidAtLimit.Status == GambleStatus.Collected && paidAtLimit.AmountUnits == 2 * atLimit.AmountUnits, "payout ceiling");
-Reject(() => gamble.Deal(paidAtLimit, new ReplayDrawSource([])));
+// Repeat ties through the configured module until its attempt limit completes the round.
+var ready = engine.Apply(game, null, firstStep.Action, new ReplayDrawSource(firstStep.Draws));
+var tie = ready;
+while (tie.State.Phase != RoundPhase.Completed)
+{
+    var dealt = engine.Apply(game, tie.State, CardAction("deal"), new FixedHandSource(12));
+    tie = engine.Apply(game, dealt.State, CardAction("pick", 0), new ReplayDrawSource([]));
+    var view = GambleJson.Deserialize<HigherCardView>(tie.View.Feature!.Data);
+    Require(view.LastOutcome == GambleOutcome.Tied && view.AmountUnits == ready.State.PendingPayoutUnits, "tie accounting");
+}
+Require(tie.State.FinalPayoutUnits == ready.State.PendingPayoutUnits, "terminal tie");
+Reject(() => engine.Apply(game, tie.State, CardAction("deal"), new ReplayDrawSource([])));
 
 Console.WriteLine(JsonSerializer.Serialize(new
 {
@@ -99,57 +91,38 @@ Console.WriteLine(JsonSerializer.Serialize(new
     recoveryPid = Environment.ProcessId,
     game.GameId,
     game.Fingerprint,
-    original.EngineBuildId,
-    original.EngineVersion,
-    spinDraws = data.SpinDraws.Length,
-    handDraws = data.HandDraws.Length,
-    spinPayoutUnits = original.TotalPayoutUnits,
-    picked.LastOutcome,
-    terminalPayoutUnits = terminal.AmountUnits,
-    fixedTieAttempts = tie.AttemptsUsed,
-    fixedTiePayoutUnits = tie.AmountUnits,
-    fixedCeilingWinUnits = paidAtLimit.AmountUnits,
+    originalSpin.EngineBuildId,
+    originalSpin.EngineVersion,
+    spinDraws = data.Steps[0].Draws.Length,
+    handDraws = data.Steps[1].Draws.Length,
+    spinPayoutUnits = originalSpin.TotalPayoutUnits,
+    lastOutcome = GambleJson.Deserialize<HigherCardView>(picked.View.Feature!.Data).LastOutcome,
+    terminalPayoutUnits = terminal.State.FinalPayoutUnits,
+    fixedTieAttempts = GambleJson.Deserialize<HigherCardView>(tie.View.Feature!.Data).AttemptsUsed,
+    fixedTiePayoutUnits = tie.State.FinalPayoutUnits,
     passed = true
 }, new JsonSerializerOptions { WriteIndented = true, Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() } }));
 
-ReplayDrawSource FixedHandDraws(GambleState state, int firstChoiceOffset)
-{
-    int attempt = state.AttemptsUsed + 1;
-    var draws = Enumerable.Range(0, 5).Select(card => new RecordedDraw(
-        new DrawRequest($"gamble/{state.GambleId}", (attempt - 1L) * 5 + card,
-            FormattableString.Invariant($"{gamble.Rules.Version}/attempt/{attempt}/card/{card}"), 52 - card),
-        card == 1 ? firstChoiceOffset : 0));
-    return new ReplayDrawSource(draws);
-}
-
-static bool SameState(GambleState first, GambleState second) =>
-    JsonSerializer.Serialize(first) == JsonSerializer.Serialize(second);
-
+bool SameState(RoundState first, RoundState second) =>
+    RoundStateSerializer.Serialize(game, first) == RoundStateSerializer.Serialize(game, second);
+static RoundAction CardAction(string kind, int? index = null) => RoundAction.PlayGamble.From(new HigherCardAction(kind, index));
 static void Require(bool condition, string check)
 {
-    if (!condition)
-    {
-        throw new InvalidOperationException("Release replay failed at " + check);
-    }
+    if (!condition) { throw new InvalidOperationException("Release replay failed at " + check); }
 }
-
 static void Reject(Action action)
 {
-    try
-    {
-        action();
-    }
-    catch (InvalidOperationException)
-    {
-        return;
-    }
+    try { action(); }
+    catch (InvalidOperationException) { return; }
     throw new InvalidOperationException("Expected missing or inconsistent evidence/action to fail.");
 }
-
-internal sealed record Checkpoint(int AllocationPid, SpinRequest Request, string SpinArchive,
-    RecordedDraw[] SpinDraws, GambleState Hand, RecordedDraw[] HandDraws);
-
+internal sealed record Checkpoint(int AllocationPid, string RoundArchive, RoundReplayStep[] Steps);
 internal sealed class OsRandomSource : IRandomDrawSource
 {
     public int Next(DrawRequest request) => RandomNumberGenerator.GetInt32(request.ExclusiveUpperBound);
+}
+internal sealed class FixedHandSource(int firstChoiceOffset) : IRandomDrawSource
+{
+    private int _position;
+    public int Next(DrawRequest request) => _position++ == 1 ? firstChoiceOffset : 0;
 }

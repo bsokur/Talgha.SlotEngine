@@ -6,11 +6,11 @@ This boundary covers post-spin gambling. It does not add a general workflow lang
 
 ## Package configuration
 
-Schema 2 uses `gambleFeature`; the existing schema 1 `gamble` property retains its original meaning. Do not combine them. Select `modular-gamble-round-v2` for the new feature. The following complete example uses three occurrences of symbol 2 to offer a separately funded 100-unit gamble:
+Schema 1 uses `gambleFeature`. Select `modular-gamble-round-v2` for round processing. The following complete example uses three occurrences of symbol 2 to offer a separately funded 100-unit gamble:
 
 ```json
 {
-  "schemaVersion": 2,
+  "schemaVersion": 1,
   "profile": "slot-engine-v1",
   "gameId": "scatter-gamble-example",
   "mathVersion": "example-2",
@@ -64,7 +64,7 @@ For example, a 200-unit spin plus a fixed 100-unit award retains the 200 while t
 
 ## Actions and visibility
 
-Start the round through `new RoundAction.Start(roundId, stakeUnits)`, as before. An offered modular gamble has phase `GambleActive`. Its permitted action names and visible information are in `transition.View.Feature`, not the legacy card-specific `Gamble` property.
+Start through `new RoundAction.Start(roundId, stakeUnits)`. An offered gamble has phase `GambleActive`. Its permitted action names and visible data are in `transition.View.Feature`.
 
 For higher-card play, send typed actions through the common envelope:
 
@@ -115,7 +115,7 @@ Configured modules and triggers are trusted code: they must stay deterministic a
 
 ## Identity, restoration, and replay
 
-The feature's module type, rules version, configuration key, trigger, and funding contribute to the game fingerprint. `RoundState.RulesKey` selects the v2 snapshot semantics; the existing v1 state remains separate. A v2 round stores `Feature` and rejects legacy `Gamble` state, while v1 rejects a modular feature snapshot. Schema 1 packages and their fingerprints remain unchanged.
+The feature's module type, rules version, configuration key, trigger, and funding contribute to the fingerprint. A round stores its module snapshot in `Feature`. Only schema 1 and `modular-gamble-round-v2` are supported; removed package fields and card-specific action envelopes are rejected.
 
 `RoundStateSerializer` restores the envelope and invokes the configured module to validate its data. The snapshot must match the game fingerprint, round rules, and engine build. Keep the exact release for unfinished historical rounds; there is no silent state migration or reinterpretation under another module.
 

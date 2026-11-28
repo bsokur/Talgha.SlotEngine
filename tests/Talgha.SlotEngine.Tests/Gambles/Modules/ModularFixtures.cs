@@ -35,7 +35,7 @@ internal static class ModularFixtures
 
     internal static JsonNode Package() => JsonNode.Parse("""
         {
-          "schemaVersion": 2,
+          "schemaVersion": 1,
           "profile": "slot-engine-v1",
           "gameId": "external-gamble-test",
           "mathVersion": "test-1",

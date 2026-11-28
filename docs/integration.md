@@ -60,10 +60,10 @@ Reserve/debit stake and credit payout through your host's durable, idempotent tr
 
 ## Package identity
 
-Release 1.0.0 uses `schemaVersion: 1`, `profile: "slot-engine-v1"`, and a `scatters` array for independent cash-award rules. Use the three-argument `Evaluate` call and `SpinResultSerializer` to calculate and archive a complete spin.
+The current engine uses `schemaVersion: 1`, `profile: "slot-engine-v1"`, and a `scatters` array for independent cash-award rules. Use `Apply` for complete rounds, or `Evaluate` and `SpinResultSerializer` for standalone calculations.
 
 ## Optional higher-card gamble
 
-The independent [higher-card module](higher-card-gamble.md) is available for callers composing their own gameplay. Its rules are configured by the package's optional `gamble` section, while its state is separate from `SpinEvaluation`. `SlotEngine.Evaluate` never creates a gamble automatically.
+The [higher-card calculator](higher-card-gamble.md) implements the mathematics used by `HigherCardModule`. Configure it through `gambleFeature` with round rules. `SlotEngine.Evaluate` calculates only the spin; use `Apply` for feature progression.
 
 For engine-owned composition, opt in to round rules and submit `RoundAction` values to `SlotEngine.Apply`. Save each returned private state and draw transcript before exposing its public view. Use `RoundStateSerializer` for strict snapshot restoration and `RoundReplay` for action/draw verification. `FinalPayoutUnits` is the complete entitlement, not a second award to add to the base spin. Payment status and exactly-once financial effects remain outside the engine. See [complete rounds](rounds.md) for the API and a calculation example.

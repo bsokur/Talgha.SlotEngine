@@ -10,7 +10,6 @@ namespace Talgha.SlotEngine.Configuration;
 public static class GamePackageLoader
 {
     public const int SchemaVersion = 1;
-    public const int ModularSchemaVersion = 2;
     private static readonly JsonSerializerOptions Options = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,

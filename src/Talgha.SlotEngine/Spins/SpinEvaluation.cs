@@ -9,7 +9,7 @@ namespace Talgha.SlotEngine.Spins;
 
 /// <summary>One complete spin. Awards are gross amounts before any explicit spin cap; TotalPayoutUnits is payable.</summary>
 /// <remarks>Use <see cref="ISlotEngine.Evaluate"/> for a new outcome and <see cref="SpinResultSerializer"/> to restore an archive.
-/// The positional constructor and deconstructor retain their v1 parameter order.</remarks>
+/// Results include the exact engine build used for evaluation.</remarks>
 public sealed record SpinEvaluation(
     string EvaluationId,
     string GameId,
@@ -27,7 +27,7 @@ public sealed record SpinEvaluation(
     long RawPayoutUnits,
     long TotalPayoutUnits,
     long CapAdjustmentUnits,
-    Guid? EngineBuildId = null)
+    Guid EngineBuildId)
 {
     /// <summary>Compares complete, validated v1 archive content, including board cells and all award arrays.</summary>
     /// <remarks>Use for replay verification. Both non-null operands are validated before comparison. Record equality retains the normal equality semantics of its members.</remarks>

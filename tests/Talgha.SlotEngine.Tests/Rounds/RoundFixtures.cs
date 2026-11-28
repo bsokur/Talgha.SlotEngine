@@ -1,6 +1,9 @@
 using Talgha.SlotEngine.Configuration;
 using Talgha.SlotEngine.Definitions;
 using Talgha.SlotEngine.Gambles;
+using Talgha.SlotEngine.Gambles.Configuration;
+using Talgha.SlotEngine.Gambles.Modules;
+using Talgha.SlotEngine.Gambles.Triggers;
 using Talgha.SlotEngine.Rounds;
 using static Talgha.SlotEngine.Tests.Fixtures.EngineFixtures;
 
@@ -20,8 +23,16 @@ internal static class RoundFixtures
             Paytable = [new PaytableEntry(A, 3, 2)],
             Bets = new BetDefinition([100]),
             RoundRules = new RoundRules(),
-            GambleRules = gamble ? new GambleRules(maximumAttempts, maximumPayoutUnits) : null
+            GambleFeature = gamble ? new GambleFeature(
+                new HigherCardModule(new GambleRules(maximumAttempts, maximumPayoutUnits)),
+                new AnyWinTrigger(),
+                GambleFunding.SpinPayout) : null
         }.Build();
+
+    internal static GambleState Hand(RoundState state) => GambleJson.Deserialize<GambleState>(state.Feature!.Data);
+    internal static HigherCardView CardView(RoundView view) => GambleJson.Deserialize<HigherCardView>(view.Feature!.Data);
+    internal static RoundState WithHand(RoundState state, GambleState hand) =>
+        state with { Feature = state.Feature! with { Data = GambleJson.Serialize(hand) } };
 
     internal static RoundTransition Start(IRoundEngine engine, GameDefinition game) =>
         engine.Apply(game, null, new RoundAction.Start("round-1", 100), new Tape(0, 0, 0));

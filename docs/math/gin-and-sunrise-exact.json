@@ -1,7 +1,7 @@
 {
   "gameId": "gin-and-sunrise",
   "mathVersion": "1.0.0",
-  "packageCanonicalSha256": "8ce115fe0836f7be9513ab293ef3f289297fb78a6cc96697d9a5a9b636a434d0",
+  "packageCanonicalSha256": "16a3ed4e6f6fb35ddc25d19a7a6502397c086729b28aad730cf8131ab2824a97",
   "packageHashDefinition": "SHA-256 of sorted-key compact JSON encoded as UTF-8; distinct from the engine GameFingerprint",
   "method": "independent transformed-symbol marginals and scatter-count convolution",
   "assumptions": [

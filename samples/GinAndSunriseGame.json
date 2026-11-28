@@ -4,10 +4,20 @@
   "layout": "gin-and-sunrise",
   "gameId": "gin-and-sunrise",
   "mathVersion": "1.0.0",
-  "gamble": {
+  "round": { "rulesVersion": "modular-gamble-round-v2" },
+  "gambleFeature": {
+    "type": "higher-card",
     "rulesVersion": "higher-card-v1",
-    "maximumAttempts": 5,
-    "maximumPayoutUnits": 1000000
+    "trigger": {
+      "type": "any-win"
+    },
+    "funding": {
+      "type": "spin-payout"
+    },
+    "settings": {
+      "maximumAttempts": 5,
+      "maximumPayoutUnits": 1000000
+    }
   },
   "visibleRows": 4,
   "symbols": [

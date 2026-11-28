@@ -21,7 +21,7 @@ public sealed class IndependentReferenceTests
     {
         using var stream = typeof(IndependentReferenceTests).Assembly.GetManifestResourceStream("GinAndSunriseGame.json")!;
         using var package = JsonDocument.Parse(stream);
-        Assert.Equal("8ce115fe0836f7be9513ab293ef3f289297fb78a6cc96697d9a5a9b636a434d0", PackageCanonicalHash.Compute(package.RootElement));
+        Assert.Equal("16a3ed4e6f6fb35ddc25d19a7a6502397c086729b28aad730cf8131ab2824a97", PackageCanonicalHash.Compute(package.RootElement));
     }
 
     [Fact]

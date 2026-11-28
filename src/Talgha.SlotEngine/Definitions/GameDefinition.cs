@@ -3,7 +3,6 @@ using System.Collections.Immutable;
 using Talgha.SlotEngine.Configuration;
 using Talgha.SlotEngine.Configuration.Validation;
 using Talgha.SlotEngine.Definitions.Validation;
-using Talgha.SlotEngine.Gambles;
 using Talgha.SlotEngine.Gambles.Configuration;
 using Talgha.SlotEngine.Grid;
 using Talgha.SlotEngine.Limits;
@@ -77,7 +76,6 @@ public sealed class GameDefinition
         Paylines = builder.Paylines.ToImmutableArray();
         Paytable = builder.Paytable.ToImmutableArray();
         Bets = builder.Bets;
-        GambleRules = builder.GambleRules;
         GambleFeature = builder.GambleFeature;
         RoundRules = builder.RoundRules;
 
@@ -97,7 +95,7 @@ public sealed class GameDefinition
         PayingSymbolSet = CapturePayingSymbols();
         PayingSymbols = PayingSymbolSet.OrderBy(symbol => symbol.Value).ToImmutableArray();
 
-        // Validation callbacks may read the completed rule data and its fingerprint.
+        // Identity and rule data are ready before feature and component validation.
         ValidationContext = new GameValidationContext(this);
         Fingerprint = GameDefinitionFingerprint.Compute(this);
         ValidateRoundComposition();
@@ -110,13 +108,9 @@ public sealed class GameDefinition
 
     private void ValidateRoundComposition()
     {
-        if (GambleFeature is not null && (GambleRules is not null || RoundRules?.Version != Rounds.RoundRules.ModularVersion))
+        if (GambleFeature is not null && RoundRules is null)
         {
-            throw new ArgumentException("A gamble feature requires modular round rules and cannot coexist with legacy gamble rules.");
-        }
-        if (RoundRules?.Version == Rounds.RoundRules.ModularVersion && GambleRules is not null)
-        {
-            throw new ArgumentException("Modular rounds use gambleFeature rather than legacy gamble rules.");
+            throw new ArgumentException("A gamble feature requires round rules.");
         }
         GambleFeature?.ValidateRules(this);
     }
@@ -172,7 +166,6 @@ public sealed class GameDefinition
     public ImmutableArray<Payline> Paylines { get; }
     public ImmutableArray<PaytableEntry> Paytable { get; }
     internal long? MaximumPaytableMultiplier { get; }
-    public GambleRules? GambleRules { get; }
     public GambleFeature? GambleFeature { get; }
     /// <summary>Optional versioned composition of the spin and post-spin features.</summary>
     public RoundRules? RoundRules { get; }
@@ -191,7 +184,7 @@ public sealed class GameDefinition
     public IWinLimitPolicy WinLimit { get; }
     /// <summary>
     /// Canonical hash of game data, component configuration, and engine rules used to bind persisted state.
-    /// Available to legacy component validation callbacks after all public rule data is populated.
+    /// Binds saved evidence to this definition.
     /// </summary>
     public string Fingerprint { get; }
 
@@ -199,7 +192,7 @@ public sealed class GameDefinition
 
     internal bool HasSymbol(SymbolId symbol) => _symbolIndex.Contains(symbol);
 
-    // A legacy validation callback can retain the definition, even if construction later fails.
+    // Payout-bound callbacks can retain the definition even if construction later fails.
     private CompiledGameRules CompiledRules => _compiledRules
         ?? throw new InvalidOperationException("The game must complete validation before executing gameplay.");
 

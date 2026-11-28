@@ -160,8 +160,8 @@ sequenceDiagram
     R->>W: Reserve stake using stable operation ID
     W-->>R: Funding confirmed
     R->>D: Commit five allocated reel draws
-    R->>E: Evaluate pinned game, request, committed draws
-    E-->>R: Complete immutable SpinEvaluation
+    R->>E: Apply pinned game, null state, Start, committed draws
+    E-->>R: RoundTransition with private State, public View, and Draws
     alt Positive win eligible for higher-card gamble
         R->>D: Commit spin outcome and Ready gamble state
         R-->>G: 200 pendingWinnings with Collect and Gamble
@@ -209,19 +209,20 @@ It assigns `roundId = evaluationId`, persists the funding intent, and reserves t
 After funding is confirmed, commit five bounded draws for Gin & Sunrise, one per reel. Each draw stores its evaluation ID, ordinal, purpose, bound, and value. Pass the committed transcript through `ReplayDrawSource` to:
 
 ```csharp
-var result = engine.Evaluate(
+var transition = engine.Apply(
     pinnedGame,
-    new SpinRequest(evaluationId, stakeUnits),
+    null,
+    new RoundAction.Start(evaluationId, stakeUnits),
     new ReplayDrawSource(committedDraws));
 ```
 
-The library returns stops, original and evaluated boards, expansions, itemized awards, and the total payable payout. It does not change the wallet or session. For an eligible win, the runtime calls the separate higher-card evaluator's `Create` operation and atomically saves its Ready state with the spin outcome. Do not enqueue a payout credit yet. For direct settlement, save the outcome and settlement outbox together. Publish either response only after its records commit.
+The library returns a `RoundTransition`: private `State`, public `View`, and recorded `Draws`. The spin result includes stops, boards, expansions, itemized awards, and payout. The engine creates an eligible gamble automatically in `State.Feature`; the runtime saves the complete state and draw transcript before publishing the view. It does not change the wallet or session. While the round is active, do not enqueue a payout credit. When the round completes, save the state and settlement outbox together, using `View.FinalPayoutUnits` for settlement.
 
 ### 9. The runtime offers gamble or settles directly
 
 For this Gin & Sunrise journey, an eligible win remains `pendingWinnings` until the player collects or reaches a terminal gamble outcome. The original stake remains funded; gambling risks the pending win, not another wallet stake. The original spin result never changes. Section 12 below gives the complete command sequence.
 
-For direct settlement, the worker captures the reserved stake and credits `TotalPayoutUnits` using `round-123/settlement`. If funding already debited the wallet, do not debit again. A zero payout still finalizes the debit and closes the round.
+For direct settlement, the worker captures the reserved stake and credits `View.FinalPayoutUnits` using `round-123/settlement`. If funding already debited the wallet, do not debit again. A zero payout still finalizes the debit and closes the round.
 
 For example, starting with 10,000 units, a 400-unit stake and an 800-unit payout produce 10,400 units if no other wallet activity occurred. The wallet's confirmed balance is authoritative.
 
@@ -275,25 +276,25 @@ sequenceDiagram
     actor P as Player
     participant G as Gin & Sunrise frontend
     participant R as Runtime and durable storage
-    participant E as HigherCardGamble library
+    participant E as SlotEngine round API
     participant W as Casino wallet
     R-->>G: pendingWinnings, ready, amount 800
     alt Collect original win
         P->>G: Collect
         G->>R: POST gamble/commands kind=collect
-        R->>E: Collect(saved state)
+        R->>E: Apply saved state, PlayGamble(Collect), empty draws
         R->>R: Save terminal state and settlement intent
         R->>W: Finalize funded stake and credit 800 once
     else Gamble
         P->>G: Gamble
         G->>R: POST gamble/commands kind=deal
         R->>R: Commit five separate card draws
-        R->>E: Deal(saved state, committed draws)
+        R->>E: Apply saved state, PlayGamble(Deal), committed draws
         R->>R: Save hidden hand and command receipt
         R-->>G: awaitingPick, dealer visible, four masked choices
         P->>G: Pick choice 2
         G->>R: POST gamble/commands kind=pick, cardIndex=2
-        R->>E: Pick(saved state, 2)
+        R->>E: Apply saved state, PlayGamble(Pick(2)), empty draws
         R->>R: Save result and receipt
         alt Won or tied and another deal allowed
             R-->>G: ready, updated amount, reveal all choices
@@ -346,7 +347,7 @@ Content-Type: application/json
 }
 ```
 
-This commits the pending amount before the player sees the dealer. The runtime allocates five separate card draws and calls `HigherCardGamble.Deal`. Each attempt uses a fresh 52-card deck, dealing one dealer and four choices without replacement. It saves the complete private hand and receipt before returning HTTP 200:
+This commits the pending amount before the player sees the dealer. The runtime allocates five separate card draws and calls `engine.Apply` with `RoundAction.PlayGamble.From(new HigherCardAction("deal"))`. Each attempt uses a fresh 52-card deck, dealing one dealer and four choices without replacement. It saves the complete private hand and receipt before returning HTTP 200:
 
 ```json
 {
@@ -380,7 +381,7 @@ Send to the same POST endpoint:
 }
 ```
 
-Index 2 means the third visible choice, not the dealer. The runtime resolves the saved card using `HigherCardGamble.Pick`, persists the result, and reveals all four choices. Example HTTP 200 response for a win:
+Index 2 means the third visible choice, not the dealer. The runtime resolves the saved card using `engine.Apply` with `RoundAction.PlayGamble.From(new HigherCardAction("pick", 2))` and an empty draw source, persists the result, and reveals all four choices. Example HTTP 200 response for a win:
 
 ```json
 {
@@ -428,7 +429,7 @@ After the illustrative winning pick, send:
 }
 ```
 
-The runtime calls `HigherCardGamble.Collect`, saves the terminal state and settlement outbox atomically, and returns HTTP 202 while confirmation is pending:
+The runtime calls `engine.Apply` with `RoundAction.PlayGamble.From(new HigherCardAction("collect"))` and an empty draw source, saves the terminal state and settlement outbox atomically, and returns HTTP 202 while confirmation is pending:
 
 ```json
 {

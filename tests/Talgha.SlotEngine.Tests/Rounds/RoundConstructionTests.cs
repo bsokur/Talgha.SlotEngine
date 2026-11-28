@@ -1,6 +1,9 @@
+using Talgha.SlotEngine.Gambles.Modules;
 using Talgha.SlotEngine.Configuration;
 using Talgha.SlotEngine.Definitions;
-using Talgha.SlotEngine.Limits;
+using Talgha.SlotEngine.Gambles.Configuration;
+using Talgha.SlotEngine.Gambles.Triggers;
+using Talgha.SlotEngine.Spins;
 using Talgha.SlotEngine.Rounds;
 using Xunit;
 using static Talgha.SlotEngine.Tests.Fixtures.EngineFixtures;
@@ -15,10 +18,10 @@ public sealed class RoundConstructionTests
         var game = RoundFixtures.Game();
         var engine = new SlotEngine();
         var started = RoundFixtures.Start(engine, game);
-        var failingPolicy = new RetainingLimit();
+        var failingPolicy = new RetainingTrigger();
         var builder = new GameDefinitionBuilder(game)
         {
-            Policies = new GamePolicies { WinLimit = failingPolicy }
+            GambleFeature = new GambleFeature(game.GambleFeature!.Module, failingPolicy, game.GambleFeature.Funding)
         };
 
         Assert.Throws<ArgumentException>(() => builder.Build());
@@ -29,7 +32,7 @@ public sealed class RoundConstructionTests
 
         Assert.Throws<InvalidOperationException>(() => engine.ValidateState(rejected, started.State));
         Assert.Throws<InvalidOperationException>(() => engine.Present(rejected, started.State));
-        Assert.Throws<InvalidOperationException>(() => engine.Apply(rejected, started.State, new RoundAction.Deal(), draws));
+        Assert.Throws<InvalidOperationException>(() => engine.Apply(rejected, started.State, RoundAction.PlayGamble.From(new HigherCardAction("deal")), draws));
         Assert.Throws<InvalidOperationException>(() => engine.Apply(rejected, null, new RoundAction.Start("failed", 100), draws));
         Assert.Throws<InvalidOperationException>(() => RoundStateSerializer.Deserialize(
             rejected,
@@ -37,13 +40,13 @@ public sealed class RoundConstructionTests
         Assert.Equal(0, draws.Used);
     }
 
-    private sealed class RetainingLimit : IWinLimitPolicy
+    private sealed class RetainingTrigger : IGambleTrigger
     {
-        public string ConfigurationKey => new NoWinLimit().ConfigurationKey;
+        public string ConfigurationKey => new AnyWinTrigger().ConfigurationKey;
         public GameDefinition? Definition { get; private set; }
-        public long? MaximumPayout(long calculationStake) => null;
+        public bool Matches(SpinEvaluation spin) => spin.TotalPayoutUnits > 0;
 
-        public void Validate(GameDefinition game)
+        public void ValidateRules(GameDefinition game)
         {
             Definition = game;
             throw new ArgumentException("Intentional failure after retaining the definition.");

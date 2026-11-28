@@ -3,7 +3,7 @@ namespace Talgha.SlotEngine.Configuration.Packages;
 /// <summary>Data-only configuration for the classic spin profile and optional complete-round rules.</summary>
 public sealed class GamePackage
 {
-    /// <summary>JSON schema version: 1 for legacy settings, 2 for pluggable gamble features.</summary>
+    /// <summary>JSON schema version: 2 for pluggable gamble features.</summary>
     public required int SchemaVersion { get; init; }
 
     /// <summary>Built-in component profile name: slot-engine-v1.</summary>
@@ -27,7 +27,6 @@ public sealed class GamePackage
 
     /// <summary>Unique positive total stakes in the host's integer accounting unit.</summary>
     public required long[] AllowedStakes { get; init; }
-    public GamblePackage? Gamble { get; init; }
     public GambleFeaturePackage? GambleFeature { get; init; }
     /// <summary>Opt-in round lifecycle. Omission retains the existing standalone calculator configuration.</summary>
     public RoundPackage? Round { get; init; }

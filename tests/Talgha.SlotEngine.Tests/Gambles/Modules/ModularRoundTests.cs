@@ -24,7 +24,6 @@ public sealed class ModularRoundTests
         var started = _engine.Apply(game, null, new RoundAction.Start("external", 100), new Tape(0, 0, 0, 1));
 
         Assert.Equal(RoundPhase.GambleActive, started.State.Phase);
-        Assert.Null(started.State.Gamble);
         Assert.Equal(200, started.State.PendingPayoutUnits);
         Assert.Equal(4, started.Draws.Length);
         Assert.Equal(["choose"], started.View.Feature!.AllowedActions);
@@ -71,7 +70,7 @@ public sealed class ModularRoundTests
     }
 
     [Fact]
-    public void InvalidModuleActionsAndLegacyCardActions_AreRejectedBeforeDrawing()
+    public void InvalidModuleActionsAndForeignModuleActions_AreRejectedBeforeDrawing()
     {
         var game = ModularFixtures.Game();
         var start = _engine.Apply(game, null, new RoundAction.Start("invalid-action", 100), new Tape(0, 0, 0, 1));
@@ -86,7 +85,7 @@ public sealed class ModularRoundTests
             var action = new RoundAction.PlayGamble(JsonSerializer.Deserialize<JsonElement>(json));
             Assert.Throws<JsonException>(() => _engine.Apply(game, start.State, action, draws));
         }
-        Assert.ThrowsAny<ArgumentException>(() => _engine.Apply(game, start.State, new RoundAction.Pick(0), draws));
+        Assert.Throws<JsonException>(() => _engine.Apply(game, start.State, RoundAction.PlayGamble.From(new HigherCardAction("pick", 0)), draws));
         Assert.Equal(0, draws.Used);
     }
 

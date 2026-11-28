@@ -1,6 +1,6 @@
 # Higher-card gamble
 
-Gin & Sunrise math 1.0.0 enables the optional `gamble` section in its game package. The gamble uses its own draws after the spin. Omitting that section selects direct settlement in the practice demo.
+Gin & Sunrise configures the higher-card module through `gambleFeature`, with an any-win trigger and spin-payout funding. It uses its own draws after the spin. Without a feature, configured rounds complete immediately after the spin.
 
 ## Player choices and return
 

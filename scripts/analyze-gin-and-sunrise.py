@@ -26,16 +26,23 @@ def reject_unknown_fields(value, allowed, context):
 
 def validate_supported_rules(package):
     reject_unknown_fields(package, "schemaVersion profile layout gameId mathVersion visibleRows symbols reels "
-                          "paylines paytable allowedStakes wilds symbolPriority scatters expandingWilds winLimitMultiplier gamble", "package")
+                          "paylines paytable allowedStakes wilds symbolPriority scatters expandingWilds winLimitMultiplier round gambleFeature", "package")
     if package.get("schemaVersion") != 1 or package.get("profile") != "slot-engine-v1":
         raise ValueError("Only schema 1 / slot-engine-v1 packages are supported.")
-    gamble = package.get("gamble")
-    if gamble is not None:
-        reject_unknown_fields(gamble, "rulesVersion maximumAttempts maximumPayoutUnits", "gamble")
-        if (gamble.get("rulesVersion") != "higher-card-v1"
-                or type(gamble.get("maximumAttempts")) is not int or not 1 <= gamble["maximumAttempts"] <= 2**31 - 1
-                or type(gamble.get("maximumPayoutUnits")) is not int or not 2 <= gamble["maximumPayoutUnits"] <= 2**63 - 1):
-            raise ValueError("Unsupported post-spin gamble configuration.")
+    round_rules = package.get("round")
+    if round_rules is not None and round_rules != {"rulesVersion": "modular-gamble-round-v2"}:
+        raise ValueError("Unsupported round configuration.")
+    feature = package.get("gambleFeature")
+    if feature is not None:
+        reject_unknown_fields(feature, "type rulesVersion trigger funding settings", "gamble feature")
+        if (round_rules is None or feature.get("type") != "higher-card" or feature.get("rulesVersion") != "higher-card-v1"
+                or feature.get("trigger") != {"type": "any-win"} or feature.get("funding") != {"type": "spin-payout"}):
+            raise ValueError("Unsupported post-spin gamble configuration for this base-spin audit.")
+        settings = feature["settings"]
+        reject_unknown_fields(settings, "maximumAttempts maximumPayoutUnits", "higher-card settings")
+        if (type(settings.get("maximumAttempts")) is not int or not 1 <= settings["maximumAttempts"] <= 2**31 - 1
+                or type(settings.get("maximumPayoutUnits")) is not int or not 2 <= settings["maximumPayoutUnits"] <= 2**63 - 1):
+            raise ValueError("Invalid higher-card limits.")
     if package.get("winLimitMultiplier") is not None:
         raise ValueError("A payout cap breaks linear decomposition; use full-stop enumeration instead.")
     if package.get("layout") not in (None, "gin-and-sunrise"):

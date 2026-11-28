@@ -6,7 +6,7 @@ using Talgha.SlotEngine.Grid;
 namespace Talgha.SlotEngine.Wilds;
 
 /// <summary>Expands eligible reels containing a visible wild source declared by the win evaluator.</summary>
-public sealed class ExpandingWildPolicy : IGameRulesValidator
+public sealed class ExpandingWildPolicy : IGameComponent
 {
     public ExpandingWildPolicy(SymbolId symbol, IEnumerable<int> reels)
     {
@@ -22,8 +22,6 @@ public sealed class ExpandingWildPolicy : IGameRulesValidator
     public SymbolId Symbol { get; }
     public ImmutableArray<int> Reels { get; }
     public string ConfigurationKey => $"visible-wild-expansion-v1:{Symbol.Value}:{string.Join(',', Reels)}";
-
-    public void Validate(GameDefinition game) => ValidateRules(game.ValidationContext);
 
     public void ValidateRules(GameValidationContext rules)
     {

@@ -29,11 +29,11 @@ flowchart TD
 flowchart TD
  A["samples/GinAndSunriseGame.json<br/>game gin-and-sunrise; math 1.0.0<br/>5 strips × 48 symbols; 4 rows; 40 lines<br/>symbols 1–11; stakes 40,80,200,400,800,2000,4000"]
  A --> B["Configuration/GamePackageLoader.cs: Load<br/>nonblank; max 2,000,000 chars<br/>strict camelCase JSON; depth 32<br/>reject duplicate/unknown/missing required fields"]
- B --> C["Configuration/Packages/GamePackage.cs<br/>data-only transport model<br/>nested: PaylinePackage.cs, AwardPackage.cs<br/>WildPackage.cs, ExpandingWildPackage.cs<br/>ScatterPackage.cs, GamblePackage.cs"]
+ B --> C["Configuration/Packages/GamePackage.cs<br/>data-only transport model<br/>nested: PaylinePackage.cs, AwardPackage.cs<br/>WildPackage.cs, ExpandingWildPackage.cs<br/>ScatterPackage.cs, GambleFeaturePackage.cs"]
  C --> D["Configuration/GamePackageCompiler.cs: Compile<br/>schema 1; profile slot-engine-v1<br/>gin-and-sunrise layout requires 5 × 4 and 40 lines<br/>validate package shape and supported rules"]
  D --> E["Map data into Definitions types<br/>integer → SymbolId.cs<br/>symbol arrays → ReelStrip.cs<br/>ID + row path → Payline.cs<br/>symbol/count/multiplier → PaytableEntry.cs<br/>allowed stakes → BetDefinition.cs"]
  E --> F["Configuration/GamePolicies.cs<br/>Wins = PaylineWinEvaluator<br/>Substitution = OrdinaryWildSubstitution: 9 → 1..8<br/>Selection = HighestPayingAward: no explicit priority"]
- F --> G["Remaining compiled policies<br/>GridScatterPolicy: rules for 10 and 11<br/>ExpandingWildPolicy: symbol 9, reels 1,2,3<br/>NoWinLimit: no winLimitMultiplier in JSON<br/>Gambles/GambleRules.cs: separate later gamble"]
+ F --> G["Remaining compiled policies<br/>GridScatterPolicy: rules for 10 and 11<br/>ExpandingWildPolicy: symbol 9, reels 1,2,3<br/>NoWinLimit: no winLimitMultiplier in JSON<br/>GambleFeature: higher-card module, any-win trigger, spin-payout funding"]
  G --> H["Configuration/GameDefinitionBuilder.cs: Build<br/>Definitions/GameDefinition.cs constructor<br/>capture immutable symbols, strips, lines and paytable"]
  H --> I["Definitions/Validation/GameDefinitionValidator.cs<br/>valid identities/dimensions/references<br/>unique symbols, line IDs and paths, award keys<br/>valid counts; nondecreasing paytable multipliers"]
  I --> J["Definitions/GameDefinition.cs<br/>FrozenDictionary keyed by SymbolId + match count<br/>default generator: ReelStripGridGenerator<br/>Wins.GetPayingSymbols → sorted 1..9"]

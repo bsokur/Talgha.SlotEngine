@@ -1,12 +1,14 @@
 # Engine releases
 
-Engine package `1.0.1` strengthens release verification; Gin & Sunrise math remains `1.0.0`. No game rules, payouts, draw sequence, or round transitions changed. Engine version/build binding intentionally prevents old active rounds from resuming on a different binary. Keep their original release available until they finish and for historical replay.
+The current development code removes the older round composition, validation compatibility callbacks, optional spin build IDs, and ambiguous fingerprint format. Schema 1 and modular rounds are the supported contracts. Gin & Sunrise spin mathematics remains `1.0.0`; its configuration fingerprint changes. Existing snapshots require their original engine and package.
+
+The package version remains `1.0.1` during development. Routine edits do not require a version bump; choose a new version when preparing a release.
 
 ## Routine verification
 
 Run `./scripts/verify.ps1` with the pinned .NET SDK, Node.js 24, Python 3.14, and PowerShell 7. It compiles ReleaseMath through the solution, runs the existing tests plus module acceptance tests, independently regenerates the expected return, checks the checked-in package/reference identity, exercises the tiny exhaustive distribution, and proves that rotating a reel without changing RTP cannot reuse the original reference report. It also verifies Unicode canonicalization against Python and restarts a consumer of the packaged DLL to replay a committed spin and hand.
 
-Independent package hashes follow Python's sorted-key compact JSON with ASCII escaping and UTF-8 encoding. ReleaseMath uses the same representation, including Unicode code-point ordering, string escaping, and exact integer values. The supported independent calculator accepts integer-valued schema 1 packages. It does not approve arbitrary modules or capped games. Missing/mismatched package hashes fail before enumeration. A hash is an identity check, not a signature or approval.
+Independent package hashes follow Python's sorted-key compact JSON with ASCII escaping and UTF-8 encoding. ReleaseMath uses the same representation. The independent calculator accepts schema 1 base-spin packages and the shipped higher-card configuration; it does not calculate gamble return or approve arbitrary modules or capped games. Missing/mismatched hashes fail before enumeration.
 
 ## Preparing a release bundle
 
@@ -30,10 +32,10 @@ The `Verify engine release` workflow runs on `v*` tags or manual dispatch. A tag
 
 Downloaded workflow artifacts expire after the configured retention period (90 days). Before distribution, copy the approved bundle to the organization's permanent release registry with retention/access controls, preserve the Git tag, and prohibit overwriting the package version in the feed. Consume only the package named in the successful manifest. CI artifacts and a local filesystem cannot enforce the policies of an external feed or archival service.
 
-Historical `docs/math/gin-and-sunrise-distribution.json` remains bound to its recorded engine DLL hash. New bundles carry their own `distribution.json`; they do not relabel historical evidence. If intentional game mathematics changes, update the game math version and independently review the expected mean and distribution baseline before approving the next release.
+The baseline comparison excludes release fingerprints and hashes while comparing every mathematical field; current artifact bindings are checked separately. Historical `docs/math/gin-and-sunrise-distribution.json` remains bound to its recorded engine DLL hash. New bundles carry their own `distribution.json`; they do not relabel historical evidence. If intentional game mathematics changes, update the game math version and independently review the expected mean and distribution baseline before approving the next release.
 
 ## Module acceptance
 
-`ModuleAcceptanceTests` runs shared deterministic/replay/concurrency, immutable-input, malformed-state, payout-bound, terminal-action, and hidden-information scenarios against the built-in higher-card module and an external implementation. Existing modular tests cover missing/extra/mismatched draws, funding/trigger identity, JSON codecs, invalid module outputs, and legacy higher-card equivalence.
+`ModuleAcceptanceTests` checks deterministic replay, concurrency, immutable inputs, malformed state, bounds, completion, and hidden information against both built-in and external modules. Tests also reject removed schemas and action envelopes.
 
 For a new module, add scenarios through the same public round API with its own legal action sequences, independently calculated outcomes, boundary payouts, and view assertions. Reuse one configured module concurrently with independent draw sources. Snapshot inputs before applying actions and verify they are unchanged; replay the exact action/draw transcript. Assert the specific private fields that must remain hidden, rather than assuming arbitrary JSON views are safe. Archive the module binaries and dependencies with its configuration and mathematical evidence. Passing built-in acceptance tests does not approve untested external code.

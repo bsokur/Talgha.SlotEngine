@@ -13,7 +13,7 @@ internal static class ModularGambleRound
 {
     internal static RoundState Start(GameDefinition game, string roundId, SpinEvaluation spin, IRandomDrawSource draws)
     {
-        var state = new RoundState(roundId, game.RoundRules!.ConfigurationKey, 1, spin, null);
+        var state = new RoundState(roundId, game.RoundRules!.ConfigurationKey, 1, spin);
         var feature = game.GambleFeature;
         long amount = feature?.GetOfferedAmount(spin) ?? 0;
         if (feature is null || amount == 0)
@@ -52,10 +52,6 @@ internal static class ModularGambleRound
 
     internal static void Validate(GameDefinition game, RoundState state)
     {
-        if (state.Gamble is not null)
-        {
-            throw new ArgumentException("A modular round cannot contain legacy gamble state.", nameof(state));
-        }
         var configured = game.GambleFeature;
         long offered = configured?.GetOfferedAmount(state.Spin) ?? 0;
         if (state.Feature is not { } saved)
@@ -128,7 +124,6 @@ internal static class ModularGambleRound
             state.Revision,
             state.Phase,
             state.Spin,
-            null,
             state.PendingPayoutUnits,
             state.FinalPayoutUnits,
             state.Phase == RoundPhase.Completed ? [] : [RoundActionKind.PlayGamble])

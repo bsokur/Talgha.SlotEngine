@@ -1,6 +1,6 @@
 # Configuration reference
 
-`GamePackageLoader.Load(json)` reads a strict schema 1 or schema 2 game package. Unknown or duplicate properties, missing required data, and invalid rule combinations are rejected. Package loading compiles and validates immutable game data before play.
+`GamePackageLoader.Load(json)` reads a strict schema 1 game package. Unknown or duplicate properties, missing required data, and invalid rule combinations are rejected. Package loading compiles and validates immutable game data before play.
 
 The first-game package is [GinAndSunriseGame.json](../samples/GinAndSunriseGame.json). The following complete small fixture illustrates the required data without hiding its exact mathematics:
 
@@ -27,7 +27,7 @@ The first-game package is [GinAndSunriseGame.json](../samples/GinAndSunriseGame.
 
 | Field | Meaning |
 | --- | --- |
-| `schemaVersion` | 1 for legacy packages; 2 enables modular gamble configuration |
+| `schemaVersion` | Exactly 2 |
 | `profile` | Exactly `slot-engine-v1` |
 | `gameId` | Stable game identity |
 | `mathVersion` | Host-defined mathematical version |
@@ -47,9 +47,8 @@ The first-game package is [GinAndSunriseGame.json](../samples/GinAndSunriseGame.
 | `symbolPriority` | Preferred symbol order for equal payout and equal match-count ties |
 | `expandingWilds` | Object with a single `symbol` and zero-based eligible `reels` |
 | `scatters` | Array of independent rules with `symbol`, `thresholds`, and `atMostOnePerReel` |
-| `gamble` | Optional legacy post-spin rules. Omission disables gambling. Gin & Sunrise selects `higher-card-v1` (commit before reveal), 5 attempts and a 1,000,000-credit ceiling. |
-| `round` | Optional object selecting `spin-gamble-round-v1`, or `modular-gamble-round-v2` with schema 2; omission retains standalone calculator configuration |
-| `gambleFeature` | Schema 2 registered module, settings, explicit trigger, and explicit funding; cannot coexist with legacy `gamble` |
+| `round` | Optional object selecting `modular-gamble-round-v2`; omission allows standalone spin calculations only |
+| `gambleFeature` | Registered module, settings, explicit trigger, and explicit funding; requires `round` |
 | `winLimitMultiplier` | Positive whole-spin payout ceiling as a multiple of total stake; omitted means no cap |
 
 Each scatter threshold has `minimumCount` and `totalStakeMultiplier`. The highest qualifying threshold pays; different scatter rules add independently. Scatters always evaluate the original board.
@@ -62,24 +61,14 @@ The compiler rejects undeclared symbol references, duplicate line paths, invalid
 
 Strip order is mathematical data: expansion depends on which ordinary symbols share a four-row window with a wild. Change `mathVersion` whenever modifying strips, paths, paytable, allowed stakes, or policies. The compiled fingerprint captures the canonical game and policy configuration.
 
-For example:
+Select complete-round composition with:
 
 ```json
-"gamble": { "rulesVersion": "higher-card-v1", "maximumAttempts": 5, "maximumPayoutUnits": 1000000 }
+"round": { "rulesVersion": "modular-gamble-round-v2" }
 ```
 
-All three fields are required. Only this version is supported in packages; attempts must be positive and the payout ceiling at least two units. Rule selection and both limits contribute to the fingerprint. Keep the package, its fingerprint and the engine binary identified by `engineBuildId` together for release testing and replay. A changed variant needs its own release identity and review.
+Add `gambleFeature` to offer a module after the spin. Without a feature the round completes immediately. The configured trigger, funding policy, and module determine eligibility and entitlement. See [gamble modules](gamble-modules.md) for a complete higher-card configuration.
 
-To select complete-round composition, add:
+Round rules, feature settings, and component keys participate in the fingerprint. This major release changes sample identities; it does not reinterpret existing snapshots. Keep earlier rounds with their original binary and package. The spin profile remains `slot-engine-v1` because its mathematics is unchanged.
 
-```json
-"round": { "rulesVersion": "spin-gamble-round-v1" }
-```
-
-`rulesVersion` is required. This example selects the legacy profile; schema 2 also supports `modular-gamble-round-v2`. With round rules configured, the engine evaluates one spin and offers its entire capped payout for gambling only when an eligible `gamble` is configured. Otherwise gameplay completes immediately. Collection or terminal gamble resolution completes the round; a new round is a separate operation. The spin cap and gamble maximum retain their existing distinct scopes.
-
-The round rules contribute to the fingerprint only when configured. Missing or null `round` preserves existing identities and disables `RoundEngine` use; the standalone APIs remain available. `GameDefinitionBuilder.RoundRules` provides the equivalent C# opt-in and is preserved when copying a definition. See [complete rounds](rounds.md) for the action API, public view, and replay contracts.
-
-See [gamble modules](gamble-modules.md) for the complete schema 2 example, supported trigger/funding types, registration, and compatibility rules. Schema 2 keeps the spin `profile` as `slot-engine-v1`; the separate round version identifies its composition.
-
-Cascade, refill, free-spin, and feature-multiplier settings are outside this profile. Unknown JSON properties are rejected.
+Unknown fields, unsupported schema versions, the removed `gamble` field, and the earlier round version are rejected. Cascade, refill, free-spin, and feature-multiplier settings are outside this profile.
