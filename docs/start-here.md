@@ -6,7 +6,7 @@ The default game is [Gin & Sunrise](../samples/GinAndSunriseGame.json): five ord
 
 Use .NET SDK 10.0.401 from [global.json](../global.json):
 
-```powershell
+```bash
 dotnet run --project tools/Talgha.SlotEngine.Simulator -- demo
 dotnet run --project tools/Talgha.SlotEngine.Simulator -- tutorial
 dotnet run --project tools/Talgha.SlotEngine.Simulator -- simulate 100000 12345 --stake 400
@@ -22,8 +22,8 @@ Store the package, its fingerprint, engine and rules versions, request, draw tra
 
 ## Verify
 
-```powershell
-./scripts/verify.ps1
+```bash
+bash scripts/verify.sh
 ```
 
 See [code quality](code-quality.md) for the checks and prerequisites. Large simulations are separate [math experiments](simulation-and-math.md).

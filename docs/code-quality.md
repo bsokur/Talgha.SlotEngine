@@ -4,14 +4,15 @@ Organize code and tests by feature, with one top-level type per file. Keep priva
 
 ## Checks
 
-Use the SDK pinned in [global.json](../global.json), Node.js 24 for the dependency-free browser tests, and Python 3.14 for independent mathematics and release-evidence tests. From the repository root:
+Use the SDK pinned in [global.json](../global.json), Python 3.14 for independent mathematics and release-evidence tests, and Bash for verification scripts. From the repository root:
 
-```powershell
-./scripts/lint.ps1
-./scripts/verify.ps1
+```bash
+python -m pip install -r scripts/requirements-dev.txt
+bash scripts/lint.sh
+bash scripts/verify.sh
 ```
 
-Lint restores and builds the solution, including ReleaseMath, in Release with analyzers, verifies formatting without edits, and checks unused imports and braces. `-NoRestore` skips restore after dependencies are present. Full verification then runs engine .NET tests, independent Python math/self-checks, cross-language canonical hash checks, a same-RTP/mismatched-package rejection, release-evidence regression tests, CLI checks, documentation links, package inspection, two isolated NuGet consumer programs, and packaged restart/replay. Runtime and browser verification now belong to the separate runtime solution. Full first-game enumeration belongs to the separate [engine release gate](releases.md).
+Lint restores and builds the solution, including ReleaseMath, in Release with analyzers, verifies formatting without edits, and checks unused imports and braces. `--no-restore` skips restore after dependencies are present. Full verification then runs engine .NET tests, independent Python math/self-checks, cross-language canonical hash checks, a same-RTP/mismatched-package rejection, release-evidence regression tests, CLI checks, documentation links, package inspection, two isolated NuGet consumer programs, and packaged restart/replay. Runtime and browser verification now belong to the separate runtime solution. Full first-game enumeration belongs to the separate [engine release gate](releases.md).
 
 [Directory.Build.props](../Directory.Build.props) and [.editorconfig](../.editorconfig) define the enforced rules. Lint also checks `IDE0005` and `IDE0011` explicitly.
 
@@ -33,3 +34,7 @@ Run `dotnet format Talgha.SlotEngine.sln --no-restore` to apply available fixes.
 Tests cover independently calculated line payouts; wild substitution and expansion; both scatter types and their interaction with expansion; exact stake scaling; payout reconciliation and overflow bounds; deterministic recording and replay; result serialization; invalid package rejection; and simulator accounting, cancellation, and enumeration limits.
 
 Exact fixture distributions and release evidence live in [simulation and math](simulation-and-math.md). Passing tests verify implementation behavior; they do not certify return or volatility.
+
+Bash entry points run from any working directory. On Windows, use Git Bash with `dotnet` and `python` on its PATH. CI verifies both Ubuntu and Windows. `lint.sh --no-restore` reuses an existing restore. Shell scripts orchestrate commands; `verification_support.py` handles structured package, documentation, and replay files using Python’s standard library.
+
+Script quality checks use pinned Ruff and ShellCheck versions from `scripts/requirements-dev.txt`. Ruff checks Python imports, common errors, and formatting; ShellCheck checks Bash semantics in addition to syntax. Run `python -m ruff format scripts tests/release` to format Python. Type hints describe paths, reports, and calculations; JSON objects remain dictionaries because their keys come from external package formats.

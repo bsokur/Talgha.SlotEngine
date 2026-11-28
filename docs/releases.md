@@ -6,7 +6,7 @@ The package version remains `1.0.1` during development. Routine edits do not req
 
 ## Routine verification
 
-Run `./scripts/verify.ps1` with the pinned .NET SDK, Node.js 24, Python 3.14, and PowerShell 7. It compiles ReleaseMath through the solution, runs the existing tests plus module acceptance tests, independently regenerates the expected return, checks the checked-in package/reference identity, exercises the tiny exhaustive distribution, and proves that rotating a reel without changing RTP cannot reuse the original reference report. It also verifies Unicode canonicalization against Python and restarts a consumer of the packaged DLL to replay a committed spin and hand.
+Run `bash scripts/verify.sh` with the pinned .NET SDK, Python 3.14, and Bash. It compiles ReleaseMath through the solution, runs the existing tests plus module acceptance tests, independently regenerates the expected return, checks the checked-in package/reference identity, exercises the tiny exhaustive distribution, and proves that rotating a reel without changing RTP cannot reuse the original reference report. It also verifies Unicode canonicalization against Python and restarts a consumer of the packaged DLL to replay a committed spin and hand.
 
 Independent package hashes follow Python's sorted-key compact JSON with ASCII escaping and UTF-8 encoding. ReleaseMath uses the same representation. The independent calculator accepts schema 1 base-spin packages and the shipped higher-card configuration; it does not calculate gamble return or approve arbitrary modules or capped games. Missing/mismatched hashes fail before enumeration.
 
@@ -14,13 +14,13 @@ Independent package hashes follow Python's sorted-key compact JSON with ASCII es
 
 From the repository root:
 
-```powershell
+```bash
 python scripts/prepare-release.py --workers 8
 ```
 
 The script runs complete routine verification, freezes the resulting package, extracts its exact engine/game bytes, recalculates the independent mean, and builds the enumerator against the frozen DLL. It enumerates all 254,803,968 Gin & Sunrise stop combinations and compares every mathematical field and histogram bin with the reviewed baseline. Package, binary, game, reference, distribution, and replay hashes must agree. Source files must remain unchanged during verification.
 
-Only after every check passes does it rename a staging directory to `artifacts/releases/1.0.1`. An existing version directory is never replaced. Failures leave their staging directory and logs for diagnosis. Use a new package version for changed published artifacts; do not edit, remove, or reuse a sealed release directory to make a check pass. This script is intended for the Windows build environment used by CI.
+Only after every check passes does it rename a staging directory to `artifacts/releases/1.0.1`. An existing version directory is never replaced. Failures leave their staging directory and logs for diagnosis. Use a new package version for changed published artifacts; do not edit, remove, or reuse a sealed release directory to make a check pass. Release CI runs in Bash on Linux.
 
 The bundle contains the NuGet package, frozen engine/game, independent report, current distribution, historical baseline, replay evidence, verification logs, verifier binaries, source archive, source-file hashes, and `manifest.json`. The manifest records package/engine/math identities, source revision, toolchain, checks, and hashes of every companion file. Its approval list starts empty: technical verification does not supply operator, commercial, security, or regulatory sign-off.
 

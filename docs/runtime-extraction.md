@@ -4,7 +4,7 @@ The browser demo and its tests have moved into the independent `Talgha.SlotRunti
 
 In a sibling checkout layout, run the runtime with:
 
-```powershell
+```bash
 dotnet run --project ../Talgha.SlotRuntime/src/Talgha.SlotRuntime.Api --launch-profile http
 ```
 

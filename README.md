@@ -10,14 +10,15 @@ The public `SlotEngine.Apply` entry point uses the opt-in [round engine](docs/ro
 
 ## Try it
 
-Install the SDK in [global.json](global.json), plus Node.js 24 and Python 3.14 for full verification, then run from the repository root:
+Install the SDK in [global.json](global.json), plus Python 3.14 and Bash for full verification, then run from the repository root:
 
-```powershell
+```bash
+python -m pip install -r scripts/requirements-dev.txt
 dotnet run --project tools/Talgha.SlotEngine.Simulator -- demo
 dotnet run --project tools/Talgha.SlotEngine.Simulator -- tutorial
 dotnet run --project tools/Talgha.SlotEngine.Simulator -- simulate 100000 12345
 dotnet run --project tools/Talgha.SlotEngine.Simulator -- enumerate samples/PaylineGame.json
-./scripts/verify.ps1
+bash scripts/verify.sh
 ```
 
 The [browser runtime](docs/runtime-extraction.md) now lives in the separate `Talgha.SlotRuntime` solution and runs at http://localhost:5188 with practice credits. The simulator prints outcomes and verifies replay. See the [math guide](docs/simulation-and-math.md) for exact returns, test fixtures, and validation limits.

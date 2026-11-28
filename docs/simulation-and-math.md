@@ -6,7 +6,7 @@ Gin & Sunrise has a theoretical base-spin RTP of **96.000602353%** under indepen
 
 Run from the repository root:
 
-```powershell
+```bash
 dotnet run --project tools/Talgha.SlotEngine.Simulator -- demo
 dotnet run --project tools/Talgha.SlotEngine.Simulator -- simulate 100000 12345
 dotnet run --project tools/Talgha.SlotEngine.Simulator -- simulate 1000000 8675309 samples/GinAndSunriseGame.json --stake 400
@@ -25,7 +25,7 @@ Every command accepts `--stake N`; the package must allow that total. Counts, li
 
 The independent standard-library Python audit is [analyze-gin-and-sunrise.py](../scripts/analyze-gin-and-sunrise.py). It derives per-reel evaluated-symbol probabilities for each line, evaluates symbol sequences independently of the engine, and adds original-board scatter expectations. Line expectations add by linearity even when paylines overlap. The method requires independent reel stops and no payout cap; it does not assume independent paylines.
 
-```powershell
+```bash
 python scripts/analyze-gin-and-sunrise.py
 ```
 
@@ -57,10 +57,10 @@ One maximum-win board uses stops `[17, 19, 39, 19, 33]`. The enumerator plays th
 
 The checked-in histogram is historical evidence for the exact DLL hash recorded below. A package named `1.0.0` alone does not establish that identity: verify the extracted DLL hash before using it to reproduce the historical report. Preserve the original report and binary together. For the current engine, [prepare a new release bundle](releases.md); its freshly generated distribution is compared with this mathematical baseline and bound to the new binary. The source distribution includes the enumerator under `tools/Talgha.SlotEngine.ReleaseMath`, release replay scripts under `scripts`, and the independent reference under `docs/math`.
 
-```powershell
-$frozen = 'artifacts/releases/gin-and-sunrise-1.0.0'
-$frozenEngine = (Resolve-Path "$frozen/Talgha.SlotEngine.dll").Path
-dotnet build tools/Talgha.SlotEngine.ReleaseMath/Talgha.SlotEngine.ReleaseMath.csproj -c Release "-p:EngineAssembly=$frozenEngine"
+```bash
+frozen="$PWD/artifacts/releases/gin-and-sunrise-1.0.0"
+frozen_engine="$frozen/Talgha.SlotEngine.dll"
+dotnet build tools/Talgha.SlotEngine.ReleaseMath/Talgha.SlotEngine.ReleaseMath.csproj -c Release "-p:EngineAssembly=$frozen_engine"
 dotnet tools/Talgha.SlotEngine.ReleaseMath/bin/Release/net10.0/Talgha.SlotEngine.ReleaseMath.dll "$frozen/GinAndSunriseGame.json" docs/math/gin-and-sunrise-exact.json "$frozen/reproduced-distribution.json"
 ```
 

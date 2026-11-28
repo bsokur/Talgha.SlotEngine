@@ -14,3 +14,5 @@ experiments/
 **/__pycache__/
 *.pyc
 **/App_Data/
+
+.ruff_cache/

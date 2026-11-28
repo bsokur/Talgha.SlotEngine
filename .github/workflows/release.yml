@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   release:
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
       - name: Check out exact source revision
@@ -22,28 +22,28 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Check version tag
-        if: github.ref_type == 'tag'
-        shell: pwsh
-        run: |
-          [xml]$properties = Get-Content Directory.Build.props -Raw
-          $expected = 'v' + $properties.Project.PropertyGroup.Version
-          if ($env:GITHUB_REF_NAME -cne $expected) { throw "Release tag must be $expected." }
-
       - name: Install .NET SDK
         uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
 
-      - name: Install Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-
       - name: Install Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.14'
+
+      - name: Install script quality tools
+        run: python -m pip install -r scripts/requirements-dev.txt
+
+      - name: Check version tag
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: |
+          expected="v$(python scripts/verification_support.py version)"
+          if [[ "$GITHUB_REF_NAME" != "$expected" ]]; then
+            echo "Release tag must be $expected." >&2
+            exit 1
+          fi
 
       - name: Build and verify frozen release
         run: python scripts/prepare-release.py --require-git --workers 4
