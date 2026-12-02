@@ -12,7 +12,7 @@ namespace Talgha.SlotEngine.Tests.Configuration;
 public sealed class GambleFeatureConfigurationTests
 {
     [Fact]
-    public void SchemaTwo_CompilesExplicitModuleTriggerAndFunding()
+    public void Package_CompilesExplicitModuleTriggerAndFunding()
     {
         var game = GamePackageLoader.Load(Package().ToJsonString());
 
@@ -26,6 +26,8 @@ public sealed class GambleFeatureConfigurationTests
 
     [Theory]
     [InlineData("module")]
+    [InlineData("module-payout")]
+    [InlineData("disabled")]
     [InlineData("trigger")]
     [InlineData("funding")]
     public void EveryBehaviorSetting_ContributesToTheFingerprint(string change)
@@ -36,6 +38,12 @@ public sealed class GambleFeatureConfigurationTests
         {
             case "module":
                 changed["gambleFeature"]!["settings"]!["maximumAttempts"] = 2;
+                break;
+            case "module-payout":
+                changed["gambleFeature"]!["settings"]!["maximumPayoutUnits"] = 900;
+                break;
+            case "disabled":
+                changed.Remove("gambleFeature");
                 break;
             case "trigger":
                 changed["gambleFeature"]!["trigger"] = new JsonObject { ["type"] = "scatter-count", ["symbol"] = 1, ["minimumCount"] = 3 };

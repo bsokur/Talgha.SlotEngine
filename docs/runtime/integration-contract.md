@@ -143,7 +143,7 @@ Enforce uniqueness on `(evaluationId, ordinal)`. Repeated allocation returns the
 
 A remote allocation provider must accept a stable allocation ID and support lookup or equivalent idempotent retry. An uncertain response must not cause a replacement allocation. A local allocator may commit the complete batch atomically; uncommitted candidate values are never exposed or used to evaluate an outcome.
 
-`RecordingDrawSource` is in-memory recording and memoization, not durable production allocation. `ReplayDrawSource` never replaces missing or mismatched entries with new random values. Production allocation must preserve that behavior.
+`Apply` uses the runtime's draw source directly and returns only private state and a public view; it does not record or memoize draws. The runtime owns the authoritative per-action draw transcript. `RecordingDrawSource` is an explicit opt-in for in-memory recording and memoization in tests and diagnostic tools, not durable production allocation. `RoundReplay` uses it internally to check exact draw usage. `ReplayDrawSource` never replaces missing or mismatched entries with new random values. Production allocation must preserve that behavior.
 
 ## 6. Persisted evidence and replay
 

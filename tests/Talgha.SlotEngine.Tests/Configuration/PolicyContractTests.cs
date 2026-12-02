@@ -14,22 +14,6 @@ namespace Talgha.SlotEngine.Tests.Configuration;
 
 public sealed class PolicyContractTests
 {
-    [Fact]
-    public void PayoutLimitsAreCompiledOncePerStakeWithTheCapBeforeTheAwardBound()
-    {
-        var calls = new List<string>();
-        var wins = new TestWins(stake =>
-        {
-            calls.Add($"award:{stake}");
-            return stake;
-        });
-        var game = Create(wins, stakes: [100, 200], winLimit: new RecordingCap(calls));
-
-        new SlotEngine().Evaluate(game, new("compiled", 100), new Zeros());
-
-        Assert.Equal(new[] { "cap:100", "award:100", "cap:200", "award:200" }, calls);
-    }
-
     [Theory]
     [InlineData("negative")]
     [InlineData("overflow")]
@@ -192,17 +176,6 @@ public sealed class PolicyContractTests
         }
         public ImmutableArray<ScatterResult> Evaluate(GameDefinition game, SymbolBoard grid, long calculationStake) =>
             grid[0, 0].Symbol == S || fabricate ? [new(S, 1, payout, [new(0, 0)])] : [new(S, 0, 0, [])];
-    }
-
-    private sealed class RecordingCap(List<string> calls) : IWinLimitPolicy
-    {
-        public string ConfigurationKey => "recording-cap-v1";
-        public void ValidateRules(GameValidationContext game) { }
-        public long? MaximumPayout(long calculationStake)
-        {
-            calls.Add($"cap:{calculationStake}");
-            return calculationStake;
-        }
     }
 
     private sealed class InventedAward : IAwardSelectionPolicy

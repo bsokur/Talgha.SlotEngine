@@ -4,6 +4,8 @@
 
 The engine retains no player sessions. The host owns private storage, authorization, request deduplication, concurrent-update protection, durable random allocation, and wallet settlement.
 
+`Apply` uses the supplied `IRandomDrawSource` directly. It does not create a recorder, memoize requests, or return a draw transcript. Production sources must durably retain allocated draws, return the same value for repeated identical requests, and reject changes to the purpose or bound of an existing draw identity.
+
 ## Configuration
 
 Only schema 1 and `modular-gamble-round-v2` are supported. Configure `round` and an optional `gambleFeature`; see [gamble modules](gamble-modules.md) for the complete package. Gin & Sunrise includes the higher-card module with any-win triggering and spin-payout funding. Without a feature, a round completes after the spin. Omitting round rules permits standalone calculations only.
@@ -58,7 +60,7 @@ sealed class ExampleRandomSource : IRandomDrawSource
 
 ## Private state and public view
 
-`RoundTransition.State` contains private state, including hidden module data. `View` contains player-visible information; its feature data can be decoded as `HigherCardView` for the built-in module. The dealer is visible after dealing; choices are revealed only after a pick. `Draws` contains private evidence for this action. Never return the whole transition to the player.
+`RoundTransition.State` contains private state, including hidden module data. `View` contains player-visible information; its feature data can be decoded as `HigherCardView` for the built-in module. The dealer is visible after dealing; choices are revealed only after a pick. The host captures draw evidence separately through its draw source. Never return the whole transition or draw evidence to the player.
 
 `Present(game, state)` validates and projects an existing snapshot without advancing gameplay or drawing randomness. `Revision` counts accepted actions but does not enforce concurrency or request deduplication.
 
@@ -68,9 +70,23 @@ sealed class ExampleRandomSource : IRandomDrawSource
 
 Use `RoundStateSerializer.Serialize(game, state)` and `Deserialize(game, json)` with trusted private storage. Restoration checks structural consistency, game identity, rules, and exact engine release; it does not authenticate data or independently prove historical mathematics. Earlier releases' snapshots must stay with their original binaries and configuration.
 
-Save each action, resulting state, and draws. `RoundReplay.Replay(game, steps)` reconstructs gameplay from `RoundReplayStep(action, transition.Draws)` records and rejects missing, mismatched, duplicate, or unused draw evidence. Compare the serialized reconstructed state with the trusted stored snapshot.
+Save each action, resulting state, and the exact draws used by that action. `RoundReplay.Replay(game, steps)` reconstructs gameplay from `RoundReplayStep(action, savedDraws)` records and rejects missing, mismatched, duplicate, or unused draw evidence. Replay opts into recording internally to verify which supplied draws were used. Compare the serialized reconstructed state with the trusted stored snapshot.
 
-The higher-card module draws five cards on each deal; picking and collecting consume no new draws. Recording in `Apply` is in-memory evidence, not durable allocation. The host must prevent rerolling committed outcomes after a crash.
+The higher-card module draws five cards on each deal; picking and collecting consume no new draws. The host must prevent rerolling committed outcomes after a crash.
+
+## Optional in-memory recording
+
+Tests and diagnostic tools can explicitly wrap a draw source when they need a transcript:
+
+```csharp
+var recording = new RecordingDrawSource(draws);
+var transition = engine.Apply(game, state, action, recording);
+var step = new RoundReplayStep(action, recording.Snapshot());
+```
+
+Use a fresh recorder per action when building replay steps: `Snapshot()` contains all unique draws captured by that recorder. This helper records and memoizes in memory only; it does not provide durable allocation. Production hosts with their own draw records can construct replay steps directly from those records without a recorder.
+
+Migration: `RoundTransition` now contains only `State` and `View`. Replace uses of the former `transition.Draws` property with the host's per-action draw records, or explicitly supply a `RecordingDrawSource` and use its `Snapshot()` as above. The `Apply` signature and replay-step format are unchanged. Saved round states remain bound to their original engine release.
 
 ## Extension boundary
 

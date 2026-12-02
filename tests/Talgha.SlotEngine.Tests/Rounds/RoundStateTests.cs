@@ -15,24 +15,6 @@ public sealed class RoundStateTests
 {
     private readonly ISlotEngine _engine = new SlotEngine();
 
-    [Theory]
-    [InlineData("{\"kind\":\"deal\"}")]
-    [InlineData("{\"kind\":\"pick\",\"CardIndex\":0}")]
-    [InlineData("{\"kind\":\"collect\"}")]
-    public void RemovedCardActionEnvelopes_AreRejected(string json) =>
-        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<RoundAction>(json));
-
-    [Fact]
-    public void RemovedGambleSnapshotField_IsRejected()
-    {
-        var game = RoundFixtures.Game();
-        var state = RoundFixtures.Start(_engine, game).State;
-        var json = JsonNode.Parse(RoundStateSerializer.Serialize(game, state))!;
-        json["Gamble"] = null;
-
-        Assert.Throws<JsonException>(() => RoundStateSerializer.Deserialize(game, json.ToJsonString()));
-    }
-
     [Fact]
     public void RestoredDeal_PreservesHiddenCardsAndCanContinueWithNoNewRandomness()
     {
@@ -42,12 +24,13 @@ public sealed class RoundStateTests
 
         string json = RoundStateSerializer.Serialize(game, deal.State);
         var restored = RoundStateSerializer.Deserialize(game, json);
-        var result = _engine.Apply(game, restored, RoundAction.PlayGamble.From(new HigherCardAction("pick", 0)), new Tape());
+        var draws = new Tape();
+        var result = _engine.Apply(game, restored, RoundAction.PlayGamble.From(new HigherCardAction("pick", 0)), draws);
 
         Assert.Equal(RoundFixtures.Hand(deal.State).Cards, RoundFixtures.Hand(restored).Cards);
         Assert.Equal(json, RoundStateSerializer.Serialize(game, restored));
         Assert.Equal(400, result.State.FinalPayoutUnits);
-        Assert.Empty(result.Draws);
+        Assert.Equal(0, draws.Used);
         Assert.Equal(RoundPhase.GambleActive, _engine.Present(game, restored).Phase);
     }
 

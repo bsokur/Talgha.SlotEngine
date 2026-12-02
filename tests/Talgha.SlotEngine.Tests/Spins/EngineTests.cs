@@ -1,6 +1,5 @@
 using Talgha.SlotEngine.Definitions;
 using Talgha.SlotEngine.Grid;
-using Talgha.SlotEngine.Randomness;
 using Xunit;
 using static Talgha.SlotEngine.Tests.Fixtures.EngineFixtures;
 
@@ -8,41 +7,6 @@ namespace Talgha.SlotEngine.Tests.Spins;
 
 public sealed class EngineTests
 {
-    [Fact]
-    public void FiveReelEnumeration_MatchesIndependentlyDerivedDistribution()
-    {
-        var game = TinyGame();
-        var distribution = new SortedDictionary<long, int>();
-        var engine = new SlotEngine();
-        for (int a = 0; a < 3; a++)
-        {
-            for (int b = 0; b < 3; b++)
-            {
-                for (int c = 0; c < 3; c++)
-                {
-                    for (int d = 0; d < 3; d++)
-                    {
-                        for (int e = 0; e < 3; e++)
-                        {
-                            long payout = engine.Evaluate(
-                                game,
-                                new("exact-fixture", 100),
-                                new FixedReelStops(game, [a, b, c, d, e])).TotalPayoutUnits;
-                            distribution[payout] = distribution.GetValueOrDefault(payout) + 1;
-                        }
-                    }
-                }
-            }
-        }
-
-        // With strips A,A,B: A3/B-break=2^3*1*3, A4/B-break=2^4, A5=2^5;
-        // B3/A-break=1*2*3, B4/A-break=2, B5=1. Remaining outcomes lose.
-        Assert.Equal(
-            new[] { (0L, 162), (200L, 24), (300L, 6), (400L, 16), (600L, 2), (800L, 32), (1200L, 1) },
-            distribution.Select(pair => (pair.Key, pair.Value)));
-        Assert.Equal(41000, distribution.Sum(pair => pair.Key * pair.Value));
-    }
-
     [Fact]
     public void EveryClassicPayline_CanWinIndependentlyOnItsOwnPath()
     {

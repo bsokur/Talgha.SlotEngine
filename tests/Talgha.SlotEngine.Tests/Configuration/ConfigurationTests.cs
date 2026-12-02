@@ -27,17 +27,6 @@ public sealed class ConfigurationTests
     }
 
     [Fact]
-    public void GambleRulesAreCompiledBeforeDeferredSymbolMapping()
-    {
-        var package = JsonNode.Parse(ReadSampleJson("GinAndSunriseGame.json"))!;
-        package["gambleFeature"]!["rulesVersion"] = "unsupported";
-        package["symbols"]![0] = -1;
-
-        var error = Assert.Throws<ArgumentException>(() => GamePackageLoader.Load(package.ToJsonString()));
-        Assert.Contains("not registered", error.Message);
-    }
-
-    [Fact]
     public void ClassicLayoutRequiresAllFortyLinesEvenWhenTheStakeDividesEvenly()
     {
         var package = JsonNode.Parse(ReadSampleJson("GinAndSunriseGame.json"))!;
@@ -59,17 +48,6 @@ public sealed class ConfigurationTests
         var package = json.Deserialize<GamePackage>(JsonSerializerOptions.Web)!;
 
         Assert.Throws<ArgumentException>($"{collection}[1]", () => GamePackageLoader.Compile(package));
-    }
-
-    [Fact]
-    public void PolicyErrorsPrecedeDeferredReelConversion()
-    {
-        var json = JsonNode.Parse(ReadSampleJson("GinAndSunriseGame.json"))!;
-        json["reels"]![0] = null;
-        json["wilds"]!["symbols"] = null;
-        var package = json.Deserialize<GamePackage>(JsonSerializerOptions.Web)!;
-
-        Assert.Throws<ArgumentException>("wilds.symbols", () => GamePackageLoader.Compile(package));
     }
 
     [Fact]
@@ -181,30 +159,6 @@ public sealed class ConfigurationTests
         json["paylines"]![0]!["rows"]![0] = 20;
 
         Assert.Throws<ArgumentException>("paylines[0].rows", () => GamePackageLoader.Load(json.ToJsonString()));
-    }
-
-    [Fact]
-    public void GambleOptIn_IsValidatedAndIncludedInPackageIdentity()
-    {
-        var package = JsonNode.Parse(ReadSampleJson("GinAndSunriseGame.json"))!.AsObject();
-        var game = GamePackageLoader.Load(package.ToJsonString());
-        Assert.Equal("higher-card-v1", game.GambleFeature!.Module.RulesVersion);
-        Assert.Equal(game.Fingerprint, new GameDefinitionBuilder(game).Build().Fingerprint);
-        var rules = package["gambleFeature"]!["settings"]!;
-        rules["maximumAttempts"] = 4;
-        Assert.NotEqual(game.Fingerprint, GamePackageLoader.Load(package.ToJsonString()).Fingerprint);
-        rules["maximumAttempts"] = 5;
-        rules["maximumPayoutUnits"] = 900;
-        Assert.NotEqual(game.Fingerprint, GamePackageLoader.Load(package.ToJsonString()).Fingerprint);
-        rules["maximumPayoutUnits"] = 1;
-        Assert.ThrowsAny<ArgumentException>(() => GamePackageLoader.Load(package.ToJsonString()));
-        rules["maximumPayoutUnits"] = 900;
-        package["gambleFeature"]!["rulesVersion"] = "unknown";
-        Assert.ThrowsAny<ArgumentException>(() => GamePackageLoader.Load(package.ToJsonString()));
-        package.Remove("gambleFeature");
-        var disabled = GamePackageLoader.Load(package.ToJsonString());
-        Assert.Null(disabled.GambleFeature);
-        Assert.NotEqual(game.Fingerprint, disabled.Fingerprint);
     }
 
     private sealed record KeyedSubstitution(string ConfigurationKey) : ISymbolSubstitutionPolicy

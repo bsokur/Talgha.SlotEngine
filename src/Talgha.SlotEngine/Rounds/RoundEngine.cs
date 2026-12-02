@@ -18,7 +18,6 @@ public sealed class RoundEngine : IRoundEngine
         ArgumentNullException.ThrowIfNull(action);
         ArgumentNullException.ThrowIfNull(draws);
 
-        var recording = new RecordingDrawSource(draws);
         RoundState next;
         if (action is RoundAction.Start start)
         {
@@ -26,16 +25,16 @@ public sealed class RoundEngine : IRoundEngine
             {
                 throw new InvalidOperationException("Start requires a new round; it cannot replace an existing round.");
             }
-            next = Start(game, start, recording);
+            next = Start(game, start, draws);
         }
         else
         {
             ArgumentNullException.ThrowIfNull(state);
             ValidateState(game, state);
-            next = ModularGambleRound.Advance(game, state, action, recording);
+            next = ModularGambleRound.Advance(game, state, action, draws);
         }
 
-        return new RoundTransition(next, Present(game, next), recording.Snapshot());
+        return new RoundTransition(next, Present(game, next));
     }
 
     public void ValidateState(GameDefinition game, RoundState state)

@@ -29,8 +29,9 @@ public sealed class RoundReplayTests
         RoundState? state = null;
         foreach (var action in actions)
         {
-            var transition = engine.Apply(game, state, action, source);
-            evidence.Add(new RoundReplayStep(action, transition.Draws));
+            var recording = new RecordingDrawSource(source);
+            var transition = engine.Apply(game, state, action, recording);
+            evidence.Add(new RoundReplayStep(action, recording.Snapshot()));
             state = RoundStateSerializer.Deserialize(game, RoundStateSerializer.Serialize(game, transition.State));
         }
 
@@ -41,7 +42,10 @@ public sealed class RoundReplayTests
         Assert.Equal(6, replayed.Revision);
         Assert.Equal(RoundStateSerializer.Serialize(game, state!), RoundStateSerializer.Serialize(game, replayed));
         Assert.Equal(13, evidence.Sum(step => step.Draws.Length));
-        Assert.Equal(10, evidence.SelectMany(step => step.Draws).Count(draw => draw.Request.Purpose.StartsWith("higher-card-v1/", StringComparison.Ordinal)));
+        var cardDraws = evidence.SelectMany(step => step.Draws)
+            .Where(draw => draw.Request.Purpose.StartsWith("higher-card-v1/", StringComparison.Ordinal)).ToArray();
+        Assert.Equal(Enumerable.Range(0, 10).Select(index => (long)index), cardDraws.Select(draw => draw.Request.Ordinal));
+        Assert.Equal("higher-card-v1/attempt/2/card/0", cardDraws[5].Request.Purpose);
     }
 
     [Fact]
@@ -50,20 +54,24 @@ public sealed class RoundReplayTests
         var game = RoundFixtures.Game();
         var engine = new SlotEngine();
         var action = new RoundAction.Start("round-1", 100);
-        var start = engine.Apply(game, null, action, new Tape(0, 0, 0));
+        var recording = new RecordingDrawSource(new Tape(0, 0, 0));
+        engine.Apply(game, null, action, recording);
+        var draws = recording.Snapshot();
         var extra = new RecordedDraw(new DrawRequest("unused", 0, "unused", 2), 0);
-        var changed = start.Draws[0] with
+        var changed = draws[0] with
         {
-            Request = start.Draws[0].Request with { Purpose = "changed" }
+            Request = draws[0].Request with { Purpose = "changed" }
         };
 
-        Assert.Throws<InvalidOperationException>(() => RoundReplay.Replay(game, [new(action, start.Draws.RemoveAt(0))]));
-        Assert.Throws<InvalidOperationException>(() => RoundReplay.Replay(game, [new(action, start.Draws.SetItem(0, changed))]));
-        Assert.Throws<InvalidOperationException>(() => RoundReplay.Replay(game, [new(action, start.Draws.Add(extra))]));
+        Assert.Throws<InvalidOperationException>(() => RoundReplay.Replay(game, [new(action, draws.RemoveAt(0))]));
+        Assert.Throws<InvalidOperationException>(() => RoundReplay.Replay(game, [new(action, draws.SetItem(0, changed))]));
+        Assert.Throws<InvalidOperationException>(() => RoundReplay.Replay(game, [new(action, draws.Add(extra))]));
+        Assert.ThrowsAny<ArgumentException>(() => RoundReplay.Replay(game, [new(action, draws.Add(draws[0]))]));
+        Assert.ThrowsAny<ArgumentException>(() => RoundReplay.Replay(game, [new(action, default)]));
 
         RoundReplayStep[] collectWithUnexpectedDraw =
         [
-            new(action, start.Draws),
+            new(action, draws),
             new(RoundAction.PlayGamble.From(new HigherCardAction("collect")), [extra])
         ];
         Assert.Throws<InvalidOperationException>(() => RoundReplay.Replay(game, collectWithUnexpectedDraw));

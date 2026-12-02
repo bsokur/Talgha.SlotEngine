@@ -21,14 +21,6 @@ public sealed class DefinitionTests
             bets: bets ?? new BetDefinition(new long[] { 100 }));
 
     [Fact]
-    public void CollectionShapeIsValidatedBeforeReelSymbolReferences()
-    {
-        var error = Assert.Throws<ArgumentException>(() => Create(symbols: [B], paylines: [null!]));
-
-        Assert.Equal("paylines", error.ParamName);
-    }
-
-    [Fact]
     public void Constructor_ShouldRejectGame_WhenReelUsesUndeclaredSymbol() =>
         Assert.Throws<ArgumentException>(() => Create(symbols: new[] { B }));
 

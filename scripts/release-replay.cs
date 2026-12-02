@@ -20,11 +20,13 @@ if (args[0] == "allocate")
     for (int attempt = 0; attempt < 10_000; attempt++)
     {
         var action = new RoundAction.Start(Guid.NewGuid().ToString("N"), game.Bets.AllowedTotalStakeUnits[0]);
-        var start = engine.Apply(game, null, action, new OsRandomSource());
+        var spinRecording = new RecordingDrawSource(new OsRandomSource());
+        var start = engine.Apply(game, null, action, spinRecording);
         if (start.State.Phase == RoundPhase.Completed) { continue; }
-        var deal = engine.Apply(game, start.State, CardAction("deal"), new OsRandomSource());
+        var handRecording = new RecordingDrawSource(new OsRandomSource());
+        var deal = engine.Apply(game, start.State, CardAction("deal"), handRecording);
         var saved = new Checkpoint(Environment.ProcessId, RoundStateSerializer.Serialize(game, deal.State),
-            [new(action, start.Draws), new(CardAction("deal"), deal.Draws)]);
+            [new(action, spinRecording.Snapshot()), new(CardAction("deal"), handRecording.Snapshot())]);
         using (var output = new FileStream(checkpoint + ".pending", FileMode.CreateNew, FileAccess.Write))
         {
             JsonSerializer.Serialize(output, saved);
@@ -50,12 +52,12 @@ Require(SameState(picked.State, engine.Apply(game, replayed, pickAction, new Rep
 int comparison = hand.Cards[1].Rank.CompareTo(hand.Cards[0].Rank);
 long expected = comparison switch { > 0 => checked(hand.AmountUnits * 2), 0 => hand.AmountUnits, _ => 0 };
 var steps = data.Steps.ToList();
-steps.Add(new(pickAction, picked.Draws));
+steps.Add(new(pickAction, []));
 var terminal = picked;
 if (terminal.State.Phase != RoundPhase.Completed)
 {
     terminal = engine.Apply(game, terminal.State, CardAction("collect"), new ReplayDrawSource([]));
-    steps.Add(new(CardAction("collect"), terminal.Draws));
+    steps.Add(new(CardAction("collect"), []));
 }
 Require(terminal.State.FinalPayoutUnits == expected, "terminal gamble payout");
 Require(SameState(terminal.State, RoundReplay.Replay(game, steps)), "complete round replay");

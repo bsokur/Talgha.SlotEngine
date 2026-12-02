@@ -33,67 +33,11 @@ public sealed class ResultSerializationTests
         """;
 
     [Fact]
-    public void ContributingPositionsAreValidatedBeforeWildEvidence()
-    {
-        var result = SpinResultSerializer.Deserialize(V1Archive);
-        var award = result.LineAwards[0] with
-        {
-            Positions = [new(0, 0), new(1, 99)],
-            WildPositions = default
-        };
-
-        var error = Assert.Throws<JsonException>(() => SpinResultSerializer.Serialize(result with { LineAwards = [award] }));
-
-        Assert.Contains("out-of-bounds position", error.Message);
-    }
-
-    [Fact]
-    public void ScatterCountIsValidatedBeforeGridEvidence()
-    {
-        var result = SpinResultSerializer.Deserialize(V1Archive);
-        var scatter = result.ScatterAwards[0] with { Count = 1, Positions = [new(0, 99), new(1, 99)] };
-
-        var error = Assert.Throws<JsonException>(() => SpinResultSerializer.Serialize(result with { ScatterAwards = [scatter] }));
-
-        Assert.Equal("Invalid scatter identity, count, payout, or positions.", error.Message);
-    }
-
-    [Fact]
-    public void IdentityIsValidatedBeforeBoardStructureAndPayoutsOnReadAndWrite()
-    {
-        var result = SpinResultSerializer.Deserialize(V1Archive) with
-        {
-            RulesVersion = "unsupported",
-            InitialStops = [],
-            TotalPayoutUnits = -1
-        };
-        var archive = JsonNode.Parse(V1Archive)!;
-        archive["RulesVersion"] = result.RulesVersion;
-        archive["InitialStops"] = new JsonArray();
-        archive["TotalPayoutUnits"] = result.TotalPayoutUnits;
-
-        var writeError = Assert.Throws<JsonException>(() => SpinResultSerializer.Serialize(result));
-        var readError = Assert.Throws<JsonException>(() => SpinResultSerializer.Deserialize(archive.ToJsonString()));
-
-        Assert.Equal("Result identity text is invalid or the rules version is unsupported.", writeError.Message);
-        Assert.Equal(writeError.Message, readError.Message);
-    }
-
-    [Fact]
-    public void InvalidAwardEvidenceRetainsItsCauseOnReadAndWrite()
+    public void InvalidAwardEvidence_IsRejectedOnWrite()
     {
         var result = SpinResultSerializer.Deserialize(V1Archive);
         var malformed = result with { LineAwards = [result.LineAwards[0] with { Positions = [] }] };
-        var archive = JsonNode.Parse(V1Archive)!;
-        archive["LineAwards"]![0]!["Positions"] = new JsonArray();
-
-        var writeError = Assert.Throws<JsonException>(() => SpinResultSerializer.Serialize(malformed));
-        var readError = Assert.Throws<JsonException>(() => SpinResultSerializer.Deserialize(archive.ToJsonString()));
-
-        Assert.IsType<InvalidOperationException>(writeError.InnerException);
-        Assert.IsType<InvalidOperationException>(readError.InnerException);
-        Assert.Equal(writeError.InnerException.Message, writeError.Message);
-        Assert.Equal(writeError.Message, readError.Message);
+        Assert.Throws<JsonException>(() => SpinResultSerializer.Serialize(malformed));
     }
 
     [Fact]

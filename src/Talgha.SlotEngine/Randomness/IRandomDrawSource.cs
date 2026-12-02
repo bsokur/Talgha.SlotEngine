@@ -2,6 +2,9 @@ namespace Talgha.SlotEngine.Randomness;
 
 /// <summary>
 /// Supplies values for draw requests. The runtime owns random allocation and durable replay.
+/// Production sources must durably retain allocations, return the same value for an identical request,
+/// and reject changes to a request sharing the same evaluation ID and ordinal.
+/// The engine does not add recording or memoization to the supplied source.
 /// A source may support only a finite, predetermined set of requests, such as fixed initial stops
 /// or a recorded evaluation. Choose a source that covers every draw the selected game can request.
 /// </summary>

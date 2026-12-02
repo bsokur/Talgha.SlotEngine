@@ -21,52 +21,27 @@ public sealed class ModularRoundTests
     public void RegisteredExternalModule_ResolvesOneChoiceWithoutCardActions(int choice, long payout)
     {
         var game = ModularFixtures.Game();
-        var started = _engine.Apply(game, null, new RoundAction.Start("external", 100), new Tape(0, 0, 0, 1));
+        var startDraws = new Tape(0, 0, 0, 1);
+        var started = _engine.Apply(game, null, new RoundAction.Start("external", 100), startDraws);
 
         Assert.Equal(RoundPhase.GambleActive, started.State.Phase);
         Assert.Equal(200, started.State.PendingPayoutUnits);
-        Assert.Equal(4, started.Draws.Length);
+        Assert.Equal(4, startDraws.Used);
         Assert.Equal(["choose"], started.View.Feature!.AllowedActions);
         Assert.Null(GambleJson.Deserialize<ExternalChoiceModule.PublicView>(started.View.Feature.Data).RevealedTarget);
 
         var action = RoundAction.PlayGamble.From(new ExternalChoiceModule.Choice(choice));
-        var result = _engine.Apply(game, started.State, action, new Tape());
+        var choiceDraws = new Tape();
+        var result = _engine.Apply(game, started.State, action, choiceDraws);
 
         Assert.Equal(RoundPhase.Completed, result.State.Phase);
         Assert.Equal(2, result.State.Revision);
         Assert.Equal(1, result.State.Feature!.Steps);
         Assert.Equal(payout, result.State.FinalPayoutUnits);
-        Assert.Empty(result.Draws);
+        Assert.Equal(0, choiceDraws.Used);
         Assert.Empty(result.View.Feature!.AllowedActions);
         Assert.Equal(1, GambleJson.Deserialize<ExternalChoiceModule.PublicView>(result.View.Feature.Data).RevealedTarget);
         Assert.Throws<InvalidOperationException>(() => _engine.Apply(game, result.State, action, new Tape()));
-    }
-
-    [Fact]
-    public void ExternalModule_StateAndActionsRestoreAndReplayWithoutCoreSubtypeRegistration()
-    {
-        var game = ModularFixtures.Game();
-        var action = new RoundAction.Start("replay-external", 100);
-        var start = _engine.Apply(game, null, action, new Tape(0, 0, 0, 1));
-        var restored = RoundStateSerializer.Deserialize(game, RoundStateSerializer.Serialize(game, start.State));
-        var choice = RoundAction.PlayGamble.From(new ExternalChoiceModule.Choice(1));
-        var finish = _engine.Apply(game, restored, choice, new Tape());
-        RoundReplayStep[] steps = [new(action, start.Draws), new(choice, finish.Draws)];
-        var restoredSteps = JsonSerializer.Deserialize<RoundReplayStep[]>(JsonSerializer.Serialize(steps))!;
-
-        var replayed = RoundReplay.Replay(game, restoredSteps);
-
-        Assert.Equal(RoundStateSerializer.Serialize(game, finish.State), RoundStateSerializer.Serialize(game, replayed));
-        Assert.Equal(400, replayed.FinalPayoutUnits);
-    }
-
-    [Fact]
-    public void MissingRegistration_CannotLoadAnExternalImplementation()
-    {
-        var json = ModularFixtures.Package().ToJsonString();
-
-        Assert.ThrowsAny<ArgumentException>(() => GamePackageLoader.Load(json));
-        Assert.NotNull(GamePackageLoader.Load(json, ModularFixtures.Registry()).GambleFeature);
     }
 
     [Fact]

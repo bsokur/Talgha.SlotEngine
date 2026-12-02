@@ -5,6 +5,17 @@ using System.Text.Json.Nodes;
 using Talgha.SlotEngine.Configuration;
 using Talgha.SlotEngine.Randomness;
 using Talgha.SlotEngine.Spins;
+using Talgha.SlotEngine.Benchmarks;
+
+if (args.Length > 0)
+{
+    if (args.Length != 2 || args[0] != "--round-recording")
+    {
+        throw new ArgumentException("Usage: benchmarks [--round-recording output.json]");
+    }
+    RoundRecordingBenchmark.Run(args[1]);
+    return;
+}
 
 // Run the same fixed boards for each configuration. Setup and digesting are outside the timed loop.
 const int boardCount = 256;

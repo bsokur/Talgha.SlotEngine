@@ -2,6 +2,7 @@ using Talgha.SlotEngine.Gambles.Modules;
 using Talgha.SlotEngine.Configuration;
 using Talgha.SlotEngine.Gambles;
 using Talgha.SlotEngine.Limits;
+using Talgha.SlotEngine.Randomness;
 using Talgha.SlotEngine.Rounds;
 using Xunit;
 using static Talgha.SlotEngine.Tests.Fixtures.EngineFixtures;
@@ -16,39 +17,42 @@ public sealed class RoundEngineTests
     public void CompleteRound_OffersGambleProcessesChoiceAndReturnsFinalEntitlement()
     {
         var game = RoundFixtures.Game();
-        var start = RoundFixtures.Start(_engine, game);
+        var spinDraws = new Tape(0, 0, 0);
+        var start = _engine.Apply(game, null, new RoundAction.Start("round-1", 100), spinDraws);
 
         Assert.Equal(200, start.State.Spin.TotalPayoutUnits);
         Assert.Equal(200, start.State.PendingPayoutUnits);
         Assert.Null(start.State.FinalPayoutUnits);
         Assert.Equal(RoundPhase.GambleActive, start.State.Phase);
         Assert.Equal(1, start.State.Revision);
-        Assert.Equal(3, start.Draws.Length);
+        Assert.Equal(3, spinDraws.Used);
         Assert.Equal([RoundActionKind.PlayGamble], start.View.AllowedActions);
         Assert.Equal(["deal", "collect"], start.View.Feature!.AllowedActions);
 
-        var deal = _engine.Apply(game, start.State, RoundAction.PlayGamble.From(new HigherCardAction("deal")), new Tape(0, 0, 0, 0, 0));
+        var cardDraws = new Tape(0, 0, 0, 0, 0);
+        var deal = _engine.Apply(game, start.State, RoundAction.PlayGamble.From(new HigherCardAction("deal")), cardDraws);
         Assert.Equal(RoundPhase.GambleActive, deal.State.Phase);
         Assert.Equal(2, deal.State.Revision);
-        Assert.Equal(5, deal.Draws.Length);
+        Assert.Equal(5, cardDraws.Used);
         Assert.Equal([RoundActionKind.PlayGamble], deal.View.AllowedActions);
         Assert.Equal(["pick"], deal.View.Feature!.AllowedActions);
 
-        var pick = _engine.Apply(game, deal.State, RoundAction.PlayGamble.From(new HigherCardAction("pick", 0)), new Tape());
+        var noDraws = new Tape();
+        var pick = _engine.Apply(game, deal.State, RoundAction.PlayGamble.From(new HigherCardAction("pick", 0)), noDraws);
         Assert.Equal(GambleOutcome.Won, RoundFixtures.Hand(pick.State).LastOutcome);
         Assert.Equal(400, pick.State.PendingPayoutUnits);
         Assert.Equal(RoundPhase.GambleActive, pick.State.Phase);
         Assert.Equal(3, pick.State.Revision);
-        Assert.Empty(pick.Draws);
+        Assert.Equal(0, noDraws.Used);
 
-        var collect = _engine.Apply(game, pick.State, RoundAction.PlayGamble.From(new HigherCardAction("collect")), new Tape());
+        var collect = _engine.Apply(game, pick.State, RoundAction.PlayGamble.From(new HigherCardAction("collect")), noDraws);
         Assert.Equal(RoundPhase.Completed, collect.State.Phase);
         Assert.Equal(0, collect.State.PendingPayoutUnits);
         Assert.Equal(400, collect.State.FinalPayoutUnits);
         Assert.Equal(400, collect.View.FinalPayoutUnits);
         Assert.Equal(4, collect.State.Revision);
         Assert.Empty(collect.View.AllowedActions);
-        Assert.Empty(collect.Draws);
+        Assert.Equal(0, noDraws.Used);
 
         // Previous snapshots remain unchanged as the round progresses.
         Assert.Equal(GambleStatus.Ready, RoundFixtures.Hand(start.State).Status);
@@ -88,7 +92,6 @@ public sealed class RoundEngineTests
         Assert.Equal(200, result.State.FinalPayoutUnits);
         Assert.Equal(GambleStatus.Collected, RoundFixtures.Hand(result.State).Status);
         Assert.Empty(RoundFixtures.Hand(result.State).Cards);
-        Assert.Empty(result.Draws);
         Assert.Equal(0, source.Used);
     }
 
@@ -222,10 +225,11 @@ public sealed class RoundEngineTests
         var game = RoundFixtures.Game(maximumAttempts: 1);
         var rounds = await Task.WhenAll(Enumerable.Range(0, 16).Select(index => Task.Run(() =>
         {
-            var start = _engine.Apply(game, null, new RoundAction.Start($"parallel-{index}", 100), new Tape(0, 0, 0));
-            var deal = _engine.Apply(game, start.State, RoundAction.PlayGamble.From(new HigherCardAction("deal")), new Tape(0, 0, 0, 0, 0));
-            var result = _engine.Apply(game, deal.State, RoundAction.PlayGamble.From(new HigherCardAction("pick", index % 4)), new Tape());
-            return (result.State, Draws: start.Draws.AddRange(deal.Draws));
+            var recording = new RecordingDrawSource(new Tape(0, 0, 0, 0, 0, 0, 0, 0));
+            var start = _engine.Apply(game, null, new RoundAction.Start($"parallel-{index}", 100), recording);
+            var deal = _engine.Apply(game, start.State, RoundAction.PlayGamble.From(new HigherCardAction("deal")), recording);
+            var result = _engine.Apply(game, deal.State, RoundAction.PlayGamble.From(new HigherCardAction("pick", index % 4)), recording);
+            return (result.State, Draws: recording.Snapshot());
         })));
 
         Assert.Equal(16, rounds.Select(round => round.State.RoundId).Distinct().Count());

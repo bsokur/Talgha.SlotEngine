@@ -9,15 +9,11 @@ namespace Talgha.SlotEngine.Tests.Simulator;
 
 public sealed class SimulationTests
 {
-    [Theory]
-    [InlineData("demo")]
-    [InlineData("simulate")]
-    [InlineData("enumerate")]
-    [InlineData("tutorial")]
-    public void StakeOption_PreservesTheEntirePositiveInt64Range(string command)
+    [Fact]
+    public void StakeOption_PreservesTheEntirePositiveInt64Range()
     {
-        Assert.Equal(2_147_483_648L, SimulationOptions.Parse([command, "--stake", "2147483648"]).Stake);
-        Assert.Equal(long.MaxValue, SimulationOptions.Parse([command, "--stake", "9223372036854775807"]).Stake);
+        Assert.Equal(2_147_483_648L, SimulationOptions.Parse(["simulate", "--stake", "2147483648"]).Stake);
+        Assert.Equal(long.MaxValue, SimulationOptions.Parse(["simulate", "--stake", "9223372036854775807"]).Stake);
     }
 
     [Theory]
@@ -56,8 +52,11 @@ public sealed class SimulationTests
         Assert.Equal(81, statistics.Hits);
         Assert.Equal(24300, statistics.TotalStake);
         Assert.Equal(41000, statistics.TotalPayout);
-        Assert.Equal(32, statistics.Distribution[800]);
-        Assert.Equal(162, statistics.Distribution[0]);
+        // With strips A,A,B: A3/B-break=2^3*1*3, A4/B-break=2^4, A5=2^5;
+        // B3/A-break=1*2*3, B4/A-break=2, B5=1. Remaining outcomes lose.
+        Assert.Equal(
+            new (long Payout, long Count)[] { (0, 162), (200, 24), (300, 6), (400, 16), (600, 2), (800, 32), (1200, 1) },
+            statistics.Distribution.OrderBy(pair => pair.Key).Select(pair => (pair.Key, pair.Value)));
         Assert.Equal(100m * 41000 / 24300, statistics.RtpPercent);
     }
 

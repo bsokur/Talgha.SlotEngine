@@ -216,7 +216,7 @@ var transition = engine.Apply(
     new ReplayDrawSource(committedDraws));
 ```
 
-The library returns a `RoundTransition`: private `State`, public `View`, and recorded `Draws`. The spin result includes stops, boards, expansions, itemized awards, and payout. The engine creates an eligible gamble automatically in `State.Feature`; the runtime saves the complete state and draw transcript before publishing the view. It does not change the wallet or session. While the round is active, do not enqueue a payout credit. When the round completes, save the state and settlement outbox together, using `View.FinalPayoutUnits` for settlement.
+The library returns a `RoundTransition`: private `State` and public `View`. `Apply` uses the runtime's draw source directly without automatically recording draws. The spin result includes stops, boards, expansions, itemized awards, and payout. The engine creates an eligible gamble automatically in `State.Feature`; the runtime saves the complete state and its own draw transcript before publishing the view. The engine does not change the wallet or session. While the round is active, do not enqueue a payout credit. When the round completes, save the state and settlement outbox together, using `View.FinalPayoutUnits` for settlement.
 
 ### 9. The runtime offers gamble or settles directly
 

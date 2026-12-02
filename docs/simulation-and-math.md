@@ -21,6 +21,18 @@ dotnet run --project tools/Talgha.SlotEngine.Simulator -- enumerate samples/Payl
 
 Every command accepts `--stake N`; the package must allow that total. Counts, limits, and stake options must be positive integers. Ctrl+C cancels a run without reporting completed-run statistics.
 
+## Round allocation benchmark
+
+The benchmark tool can measure Gin & Sunrise round actions independently of runtime storage and network operations:
+
+```bash
+DOTNET_TieredCompilation=0 DOTNET_gcServer=0 dotnet run -c Release --project tools/Talgha.SlotEngine.Benchmarks -- --round-recording round-recording.json
+```
+
+Run this command in Bash, or set those process environment variables before launching from another shell. The JSON records runtime settings, seven samples of 2,048 operations per workload, allocated bytes, collection counts, and outcome hashes. Setup and two warmup batches are excluded from measurements. Workloads cover 256 seeded spin boards, individual deal/pick/collect actions on a fixed winning state, and a complete winning round with one gamble attempt. One complete-round operation contains four `Apply` calls.
+
+For a before/after comparison, build this same harness against each engine version, alternate isolated process runs, and compare outcome hashes before interpreting measurements. The hashes cover private states and public views, excluding engine build/version identity. Report allocation volume separately from retained RAM, and do not infer production throughput from these single-threaded, fixed-source measurements. Running without arguments retains the existing standalone-spin benchmark.
+
 ## Exact Gin & Sunrise expectation
 
 The independent standard-library Python audit is [analyze-gin-and-sunrise.py](../scripts/analyze-gin-and-sunrise.py). It derives per-reel evaluated-symbol probabilities for each line, evaluates symbol sequences independently of the engine, and adds original-board scatter expectations. Line expectations add by linearity even when paylines overlap. The method requires independent reel stops and no payout cap; it does not assume independent paylines.

@@ -33,6 +33,10 @@ Run `dotnet format Talgha.SlotEngine.sln --no-restore` to apply available fixes.
 
 Tests cover independently calculated line payouts; wild substitution and expansion; both scatter types and their interaction with expansion; exact stake scaling; payout reconciliation and overflow bounds; deterministic recording and replay; result serialization; invalid package rejection; and simulator accounting, cancellation, and enumeration limits.
 
+Keep one authoritative test for each distinct behavior or failure mode. Prefer public gameplay and serialization boundaries. Do not add tests solely for forwarding methods, object identity, validation order when several inputs are invalid, or exception wording. Before adding a similar scenario at another layer, identify the failure that the existing test cannot catch.
+
+The simulator's exact-distribution test also verifies the underlying spin mathematics. Round tests own collection and attempt-limit behavior; the higher-card calculator tests retain exhaustive rank outcomes, deck construction, overflow limits, and invalid-state checks. Module acceptance tests own concurrent execution, input immutability, serialized-action restoration, and replay for both built-in and external modules. The independent package-reference check and rotated-reel rejection run through `scripts/verify-math.py`; retain the full verification workflow when changing release binding.
+
 Exact fixture distributions and release evidence live in [simulation and math](simulation-and-math.md). Passing tests verify implementation behavior; they do not certify return or volatility.
 
 Bash entry points run from any working directory. On Windows, use Git Bash with `dotnet` and `python` on its PATH. CI verifies both Ubuntu and Windows. `lint.sh --no-restore` reuses an existing restore. Shell scripts orchestrate commands; `verification_support.py` handles structured package, documentation, and replay files using Python’s standard library.

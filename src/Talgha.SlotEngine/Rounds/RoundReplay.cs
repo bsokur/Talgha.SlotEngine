@@ -24,9 +24,11 @@ public static class RoundReplay
             {
                 throw new ArgumentException("Replay steps must contain an initialized draw array.", nameof(steps));
             }
-            var transition = engine.Apply(game, state, step.Action, new ReplayDrawSource(step.Draws));
-            if (transition.Draws.Length != step.Draws.Length
-                || !transition.Draws.ToHashSet().SetEquals(step.Draws))
+            var recording = new RecordingDrawSource(new ReplayDrawSource(step.Draws));
+            var transition = engine.Apply(game, state, step.Action, recording);
+            var usedDraws = recording.Snapshot();
+            if (usedDraws.Length != step.Draws.Length
+                || !usedDraws.ToHashSet().SetEquals(step.Draws))
             {
                 throw new InvalidOperationException("The replay step contains unused or inconsistent draws.");
             }

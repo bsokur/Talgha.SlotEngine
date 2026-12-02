@@ -5,6 +5,7 @@ using Talgha.SlotEngine.Definitions;
 using Talgha.SlotEngine.Gambles;
 using Talgha.SlotEngine.Gambles.Configuration;
 using Talgha.SlotEngine.Gambles.Modules;
+using Talgha.SlotEngine.Randomness;
 using Talgha.SlotEngine.Rounds;
 using Xunit;
 using static Talgha.SlotEngine.Tests.Fixtures.EngineFixtures;
@@ -46,20 +47,22 @@ public sealed class ModuleAcceptanceTests
     {
         var actions = new List<RoundReplayStep>();
         var start = new RoundAction.Start("module-acceptance", 100);
-        var transition = engine.Apply(game, null, start, new Tape(0, 0, 0, 1));
-        actions.Add(new(start, transition.Draws));
+        var startRecording = new RecordingDrawSource(new Tape(0, 0, 0, 1));
+        var transition = engine.Apply(game, null, start, startRecording);
+        actions.Add(new(start, startRecording.Snapshot()));
         if (higherCard)
         {
             var deal = Action(true, "deal");
             string before = RoundStateSerializer.Serialize(game, transition.State);
-            var next = engine.Apply(game, transition.State, deal, new Tape(0, 0, 0, 0, 0));
+            var dealRecording = new RecordingDrawSource(new Tape(0, 0, 0, 0, 0));
+            var next = engine.Apply(game, transition.State, deal, dealRecording);
             Assert.Equal(before, RoundStateSerializer.Serialize(game, transition.State));
             transition = next;
-            actions.Add(new(deal, transition.Draws));
+            actions.Add(new(deal, dealRecording.Snapshot()));
             var view = GambleJson.Deserialize<HigherCardView>(transition.View.Feature!.Data);
             Assert.Empty(view.RevealedChoices);
             Assert.Null(view.SelectedCardIndex);
-            Assert.Equal(5, transition.Draws.Length);
+            Assert.Equal(5, dealRecording.Snapshot().Length);
         }
         else
         {
@@ -71,17 +74,19 @@ public sealed class ModuleAcceptanceTests
         string awaiting = RoundStateSerializer.Serialize(game, transition.State);
         var restored = RoundStateSerializer.Deserialize(game, awaiting);
         var choice = Action(higherCard, "pick");
-        var completed = engine.Apply(game, restored, choice, new Tape());
-        actions.Add(new(choice, completed.Draws));
+        var choiceRecording = new RecordingDrawSource(new Tape());
+        var completed = engine.Apply(game, restored, choice, choiceRecording);
+        actions.Add(new(choice, choiceRecording.Snapshot()));
         Assert.Equal(awaiting, RoundStateSerializer.Serialize(game, restored));
         Assert.Equal(RoundPhase.Completed, completed.State.Phase);
         Assert.Equal(400, completed.State.FinalPayoutUnits);
         Assert.InRange(completed.State.Feature!.AmountUnits, 0, game.GambleFeature!.Module.MaximumPayoutUnits);
-        Assert.Empty(completed.Draws);
+        Assert.Empty(choiceRecording.Snapshot());
         Assert.Empty(completed.View.Feature!.AllowedActions);
         Assert.Throws<InvalidOperationException>(() => engine.Apply(game, completed.State, choice, new Tape()));
         string result = RoundStateSerializer.Serialize(game, completed.State);
-        Assert.Equal(result, RoundStateSerializer.Serialize(game, RoundReplay.Replay(game, actions)));
+        var restoredActions = JsonSerializer.Deserialize<RoundReplayStep[]>(JsonSerializer.Serialize(actions))!;
+        Assert.Equal(result, RoundStateSerializer.Serialize(game, RoundReplay.Replay(game, restoredActions)));
         return result + JsonSerializer.Serialize(actions.Select(step => step.Draws).ToImmutableArray());
     }
 

@@ -24,7 +24,7 @@ public sealed class SlotEngine : ISlotEngine
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
         ?? throw new InvalidOperationException("Engine build version is missing.");
 
-    /// <summary>Applies a round action using caller-supplied state and randomness.</summary>
+    /// <summary>Applies a round action using caller-supplied state and randomness, without automatic draw recording.</summary>
     public RoundTransition Apply(GameDefinition game, RoundState? state, RoundAction action, IRandomDrawSource draws) =>
         _rounds.Apply(game, state, action, draws);
 

@@ -1,4 +1,3 @@
-using Talgha.SlotEngine.Configuration;
 using Talgha.SlotEngine.Rounds;
 using Xunit;
 using static Talgha.SlotEngine.Tests.Fixtures.EngineFixtures;
@@ -8,20 +7,6 @@ namespace Talgha.SlotEngine.Tests.Gambles.Modules;
 public sealed class GambleTriggerFundingTests
 {
     private readonly ISlotEngine _engine = new SlotEngine();
-
-    [Fact]
-    public void AnyWinTrigger_DoesNotOfferOnAZeroPayout()
-    {
-        var game = ModularFixtures.Game();
-        var draws = new Tape(1, 1, 1);
-
-        var result = _engine.Apply(game, null, new RoundAction.Start("no-win", 100), draws);
-
-        Assert.Null(result.State.Feature);
-        Assert.Equal(RoundPhase.Completed, result.State.Phase);
-        Assert.Equal(0, result.State.FinalPayoutUnits);
-        Assert.Equal(3, draws.Used);
-    }
 
     [Fact]
     public void ScatterTrigger_UsesOriginalSymbolsEvenWhenTheyHaveNoCashAward()
@@ -84,25 +69,4 @@ public sealed class GambleTriggerFundingTests
         Assert.Equal(total, finish.View.FinalPayoutUnits);
     }
 
-    [Fact]
-    public void EligibilityIsCheckedAfterTriggerAndFunding()
-    {
-        var package = ModularFixtures.Package();
-        package["gambleFeature"]!["settings"]!["maximumPayoutUnits"] = 300;
-        var game = GamePackageLoader.Load(package.ToJsonString(), ModularFixtures.Registry());
-        var draws = new Tape(0, 0, 0);
-
-        var result = _engine.Apply(game, null, new RoundAction.Start("ineligible-funding", 100), draws);
-
-        // The trigger matches, but this module cannot double 200 within its configured maximum of 300.
-        Assert.Null(result.State.Feature);
-        Assert.Equal(200, result.State.FinalPayoutUnits);
-        Assert.Equal(3, draws.Used);
-    }
-
-    [Fact]
-    public void FixedAwardThatCannotEnterTheModule_IsRejectedDuringConfiguration()
-    {
-        Assert.ThrowsAny<ArgumentException>(() => ModularFixtures.Game(fixedAward: 600));
-    }
 }

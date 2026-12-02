@@ -19,19 +19,21 @@ public sealed class ModularReplayBindingTests
         var game = ModularFixtures.Game();
         var engine = new SlotEngine();
         var action = new RoundAction.Start("strict-module-replay", 100);
-        var started = engine.Apply(game, null, action, new Tape(0, 0, 0, 1));
-        var moduleDraw = started.Draws[^1];
+        var recording = new RecordingDrawSource(new Tape(0, 0, 0, 1));
+        engine.Apply(game, null, action, recording);
+        var draws = recording.Snapshot();
+        var moduleDraw = draws[^1];
         Assert.Equal("test-choice-v1/target", moduleDraw.Request.Purpose);
         var wrongPurpose = moduleDraw with { Request = moduleDraw.Request with { Purpose = "another-rule" } };
         var extra = new RecordedDraw(new DrawRequest("unused", 0, "unused", 2), 1);
 
-        Assert.Throws<InvalidOperationException>(() => RoundReplay.Replay(game, [new(action, started.Draws.RemoveAt(3))]));
-        Assert.Throws<InvalidOperationException>(() => RoundReplay.Replay(game, [new(action, started.Draws.SetItem(3, wrongPurpose))]));
-        Assert.Throws<InvalidOperationException>(() => RoundReplay.Replay(game, [new(action, started.Draws.Add(extra))]));
-        Assert.ThrowsAny<ArgumentException>(() => RoundReplay.Replay(game, [new(action, started.Draws.Add(moduleDraw))]));
+        Assert.Throws<InvalidOperationException>(() => RoundReplay.Replay(game, [new(action, draws.RemoveAt(3))]));
+        Assert.Throws<InvalidOperationException>(() => RoundReplay.Replay(game, [new(action, draws.SetItem(3, wrongPurpose))]));
+        Assert.Throws<InvalidOperationException>(() => RoundReplay.Replay(game, [new(action, draws.Add(extra))]));
+        Assert.ThrowsAny<ArgumentException>(() => RoundReplay.Replay(game, [new(action, draws.Add(moduleDraw))]));
 
         var choice = RoundAction.PlayGamble.From(new ExternalChoiceModule.Choice(1));
-        RoundReplayStep[] unexpectedResolutionDraw = [new(action, started.Draws), new(choice, [extra])];
+        RoundReplayStep[] unexpectedResolutionDraw = [new(action, draws), new(choice, [extra])];
         Assert.Throws<InvalidOperationException>(() => RoundReplay.Replay(game, unexpectedResolutionDraw));
     }
 
@@ -65,24 +67,6 @@ public sealed class ModularReplayBindingTests
             draws));
         Assert.Throws<JsonException>(() => RoundStateSerializer.Deserialize(changed, RoundStateSerializer.Serialize(game, state)));
         Assert.Equal(0, draws.Used);
-    }
-
-    [Fact]
-    public void ModularProfileWithoutFeature_FinishesTheSpinDirectly()
-    {
-        var game = new GameDefinitionBuilder(ModularFixtures.Game()) { GambleFeature = null }.Build();
-        var engine = new SlotEngine();
-        var draws = new Tape(0, 0, 0);
-
-        var result = engine.Apply(game, null, new RoundAction.Start("no-feature", 100), draws);
-
-        Assert.Equal(RoundPhase.Completed, result.State.Phase);
-        Assert.Equal(200, result.State.FinalPayoutUnits);
-        Assert.Null(result.State.Feature);
-        Assert.Null(result.View.Feature);
-        Assert.Empty(result.View.AllowedActions);
-        Assert.Equal(3, draws.Used);
-        engine.ValidateState(game, RoundStateSerializer.Deserialize(game, RoundStateSerializer.Serialize(game, result.State)));
     }
 
     private sealed class VersionedChoiceModule(IGambleModule inner) : IGambleModule
